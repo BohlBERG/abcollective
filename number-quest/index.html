@@ -67,7 +67,7 @@ function $(id){return document.getElementById(id);}
 function rnd(n){return Math.floor(Math.random()*n);}
 function pick(a){return a[rnd(a.length)];}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-var state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0};
+var state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0,defeated:{}};
 /* ================= SPEECH (Locke cannot read) ================= */
 var NUMWORDS=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
 function numWord(n){return (n>=0&&n<NUMWORDS.length)?NUMWORDS[n]:String(n);}
@@ -440,9 +440,14 @@ class NumberQuest extends Phaser.Scene{
     for(var j=0;j<10;j++)this.stoneNumTexts[j].setText(state.mode==="lydia"?String(j+1):"");
   }
   buildEnemies(){
-    var self=this;this.enemies={};
+    var self=this;
+    /* destroy any existing enemy images first — rebuilding must never leave
+       an orphaned duplicate standing on a stone (the immortal-enemy bug) */
+    if(this.enemies){for(var k in this.enemies){var old=this.enemies[k];if(old){this.tweens.killTweensOf(old);old.destroy();}}}
+    this.enemies={};
     for(var sn in GUARDS){
       var n=+sn;if(n<=state.q)continue;
+      if(state.defeated&&state.defeated[n])continue;
       var key=GUARDS[n]==="goblin"?"enemyGoblin":"enemySlime";
       var img=this.add.image(this.stoneX(n-1),this.stoneY()+this.stoneH()*0.35,key).setOrigin(0.5,1).setDepth(4);
       var eh=this.enemyH();img.setDisplaySize(eh*(img.width/img.height),eh);
@@ -459,6 +464,10 @@ class NumberQuest extends Phaser.Scene{
   }
   defeatEnemy(stoneNum,done){
     var self=this,img=this.enemies&&this.enemies[stoneNum];
+    /* record the defeat in persistent run state FIRST, so no render path
+       (question render, orientation rebuild) can ever draw this enemy again */
+    if(!state.defeated)state.defeated={};
+    state.defeated[stoneNum]=true;
     if(!img){if(done)done();return;}
     delete this.enemies[stoneNum];
     this.tweens.killTweensOf(img);
@@ -572,7 +581,7 @@ class NumberQuest extends Phaser.Scene{
   }
   changeHero(){
     sfx("click");cancelSpeech();
-    state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0};
+    state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0,defeated:{}};
     $("speakBtn").classList.add("hidden");
     this.hero.setTexture("heroLocke");
     this.showScreen("mode");
@@ -608,7 +617,7 @@ class NumberQuest extends Phaser.Scene{
   startGame(mode){
     initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");
     cancelSpeech();
-    state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA),currentQ:null,feedback:null,cheerMsg:(mode==="locke"?"Go, Locke!":"Go, Lydia!"),screenName:"game",endStars:0};
+    state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA),currentQ:null,feedback:null,cheerMsg:(mode==="locke"?"Go, Locke!":"Go, Lydia!"),screenName:"game",endStars:0,defeated:{}};
     $("speakBtn").classList.toggle("hidden",mode!=="locke");
     this.hero.setTexture(mode==="lydia"?"heroLydia":"heroLocke");
     this.hero.setDisplaySize(this.heroH()*(this.hero.width/this.hero.height),this.heroH());
