@@ -21,6 +21,9 @@ BASE = "https://api.cloudflare.com/client/v4"
 FILES = [
     ("/index.html", "/home/hatch/workspace/abcollective-site/index.html", "text/html"),
     ("/snake/index.html", "/home/hatch/workspace/abcollective-site/snake/index.html", "text/html"),
+    ("/number-quest/index.html", "/home/hatch/workspace/abcollective-site/number-quest/index.html", "text/html"),
+    ("/word-world/index.html", "/home/hatch/workspace/abcollective-site/word-world/index.html", "text/html"),
+    ("/puzzle-lab/index.html", "/home/hatch/workspace/abcollective-site/puzzle-lab/index.html", "text/html"),
 ]
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
