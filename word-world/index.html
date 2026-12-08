@@ -100,7 +100,9 @@ const CHEERS=["Great job! 🌟","Wonderful! 🎉","You are a word star! ⭐","Su
 const $=id=>document.getElementById(id);
 function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
 function pick(arr,n){return shuffle(arr).slice(0,n);}
+let rebuilding=false; // true while re-rendering after a rotation: never (re-)speak prompts
 function speak(text){
+  if(rebuilding) return;
   try{
     if(typeof speechSynthesis!=="undefined"&&speechSynthesis){
       speechSynthesis.cancel();
@@ -195,13 +197,24 @@ let state={mode:null,round:0,score:0,mistakes:0,rounds:[],attempts:0,builder:nul
 let S=null; // Phaser scene, set in create()
 function speakPrompt(){
   // Re-speak (or first-speak) the current round's prompt.
+  if(rebuilding) return; // a rotation re-render must not re-speak (and must not consume the greeting)
   if(state.greet){ const p=state.prompt; state.greet=false; setTimeout(()=>speak(p),1800); }
   else speak(state.prompt);
 }
 function feedback(msg){ if(S&&S.feedbackText) S.feedbackText.setText(msg); }
 function setProgress(msg){ if(S&&S.progressText) S.progressText.setText(msg); }
+// ---------- Orientation layout helpers ----------
+// Landscape stage is 1280x800, portrait stage is 800x1280. Every screen
+// position below is computed from the CURRENT stage size, so a rotation
+// only has to change the game size and re-run the current screen's render.
+function stageW(){ return S?S.scale.width:1280; }
+function stageH(){ return S?S.scale.height:800; }
+function isPort(){ return stageH()>stageW(); }
+function CX(){ return stageW()/2; }
+let currentScreen="screen-mode";
 function show(name){
   if(!S) return;
+  currentScreen=name;
   const map={"screen-mode":S.modeScreen,"screen-game":S.gameScreen,"screen-end":S.endScreen};
   Object.keys(map).forEach(k=>{
     const c=map[k]; if(!c) return;
@@ -241,11 +254,11 @@ function nextRound(){
   if(state.round>=state.rounds.length){ endGame(); return; }
   setProgress(`Round ${state.round+1} of ${state.rounds.length} • ${state.mode==="locke"?"Locke":"Lydia"} Mode`);
   const r=state.rounds[state.round];
-  if(r.type==="letter") renderLockeLetter(r.item);
-  else if(r.type==="sound") renderLockeSound(r.item);
-  else if(r.type==="picture") renderLockePicture(r.item);
+  if(r.type==="letter") renderLockeLetter(r.item,r);
+  else if(r.type==="sound") renderLockeSound(r.item,r);
+  else if(r.type==="picture") renderLockePicture(r.item,r);
   else if(r.type==="build") renderBuilder(r.item.w.toUpperCase(),r.item.e,r.item.h,true);
-  else if(r.type==="choose") renderChoose(r.item);
+  else if(r.type==="choose") renderChoose(r.item,r);
 }
 function advance(delay){ setTimeout(()=>{ state.round++; nextRound(); },delay||900); }
 function popEl(el){
@@ -302,7 +315,7 @@ function chunky(x,y,w,h,fill,opts){
 }
 function clearGame(){ if(S&&S.gameScreen) S.gameScreen.removeAll(true); }
 function addSpeakBtn(parent,y){
-  const b=chunky(640,y,120,72,0x3be8ff);
+  const b=chunky(CX(),y,120,72,0x3be8ff);
   const t=txt(0,0,"🔊",{fontSize:"38px"}); b.add(t); b.bringToTop(t);
   b.onTap(()=>{ initAudio(); speak(state.prompt); });
   parent.add(b); return b;
@@ -312,13 +325,15 @@ function lockeLetterTiles(item){
   const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
   return shuffle([item.l,...others.map(o=>o.l)]);
 }
-function lockeTilesRow(item,parent,y){
-  const opts=lockeLetterTiles(item);
+function lockeTilesRow(item,parent,y,round){
+  // Cache the tile letters on the round so a rotation re-render shows the SAME tiles.
+  const opts=(round&&round.viewTiles)?round.viewTiles:(round?(round.viewTiles=lockeLetterTiles(item)):lockeLetterTiles(item));
   const tiles=[];
-  const gap=150, startX=640-(opts.length-1)*gap/2;
+  const port=isPort();
+  const size=port?140:120, gap=port?175:150, startX=CX()-(opts.length-1)*gap/2;
   opts.forEach((l,i)=>{
-    const tile=chunky(startX+i*gap,y,120,120,0xffd93b,{innerLight:true});
-    const t=txt(0,0,l,{fontSize:"58px",color:"#101840"}); tile.add(t); tile.bringToTop(t);
+    const tile=chunky(startX+i*gap,y,size,size,0xffd93b,{innerLight:true});
+    const t=txt(0,0,l,{fontSize:port?"66px":"58px",color:"#101840"}); tile.add(t); tile.bringToTop(t);
     tile.letter=l; tiles.push(tile); parent.add(tile);
     tile.onTap(()=>{
       const letter=l;
@@ -336,38 +351,48 @@ function lockeTilesRow(item,parent,y){
   return tiles;
 }
 // a) Letter: big letter shown; find the matching letter tile by ear/sight.
-function renderLockeLetter(item){
+function renderLockeLetter(item,round){
   state.prompt=`Find the letter ${item.l}.`;
   clearGame();
-  const big=txt(640,330,item.l,{fontSize:"150px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:10,shadow:{offsetX:7,offsetY:7,color:"#000000",fill:true}});
+  const port=isPort();
+  const big=txt(CX(),port?400:330,item.l,{fontSize:port?"170px":"150px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:10,shadow:{offsetX:7,offsetY:7,color:"#000000",fill:true}});
   S.gameScreen.add(big);
-  addSpeakBtn(S.gameScreen,478);
-  lockeTilesRow(item,S.gameScreen,610);
+  addSpeakBtn(S.gameScreen,port?590:478);
+  lockeTilesRow(item,S.gameScreen,port?790:610,round);
   speakPrompt();
 }
 // b) Sound: picture only (no printed word); which letter does it start with?
-function renderLockeSound(item){
+function renderLockeSound(item,round){
   const word=item.w.charAt(0)+item.w.slice(1).toLowerCase();
   state.prompt=`${word}. What sound does ${word.toLowerCase()} start with?`;
   clearGame();
-  const pic=txt(640,322,item.e,{fontSize:"130px"});
+  const port=isPort();
+  const pic=txt(CX(),port?400:322,item.e,{fontSize:port?"150px":"130px"});
   S.gameScreen.add(pic);
-  addSpeakBtn(S.gameScreen,478);
-  lockeTilesRow(item,S.gameScreen,610);
+  addSpeakBtn(S.gameScreen,port?590:478);
+  lockeTilesRow(item,S.gameScreen,port?790:610,round);
   speakPrompt();
 }
 // c) Picture: spoken word; tap the matching picture (picture only, no word label).
-function renderLockePicture(item){
+function renderLockePicture(item,round){
   state.prompt=`Tap the ${item.w.toLowerCase()}.`;
-  const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
-  const opts=shuffle([item,...others]);
+  // Cache the card set on the round so a rotation re-render shows the SAME cards.
+  let opts;
+  if(round&&round.viewCards) opts=round.viewCards;
+  else{
+    const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
+    opts=shuffle([item,...others]);
+    if(round) round.viewCards=opts;
+  }
   clearGame();
-  addSpeakBtn(S.gameScreen,300);
+  const port=isPort();
+  addSpeakBtn(S.gameScreen,port?330:300);
   const cards=[];
-  const gap=350, startX=640-(opts.length-1)*gap/2;
+  const gap=350, startX=CX()-(opts.length-1)*gap/2;
   opts.forEach((o,i)=>{
-    const card=chunky(startX+i*gap,540,310,240,0xffffff);
-    const pic=txt(0,0,o.e,{fontSize:"120px"}); card.add(pic); card.bringToTop(pic);
+    // Portrait: cards stack in one big column. Landscape: the original row.
+    const card=port?chunky(CX(),560+i*260,440,230,0xffffff):chunky(startX+i*gap,540,310,240,0xffffff);
+    const pic=txt(0,0,o.e,{fontSize:port?"110px":"120px"}); card.add(pic); card.bringToTop(pic);
     card.itemL=o.l; cards.push(card); S.gameScreen.add(card);
     card.onTap(()=>{
       const word=o.w.charAt(0)+o.w.slice(1).toLowerCase();
@@ -398,27 +423,40 @@ function renderBuilder(word,emoji,hint,isBig){
   let bank=shuffle([...word.split("").map(ch=>({ch})),...decoys.map(ch=>({ch}))]);
   bank.forEach((b,i)=>b.id=i);
   state.builder={word,slots:Array(word.length).fill(null),bank,isBig};
+  state.builderView={emoji,hint};
   speak(isBig?("Build the word. Hint: "+hint):("Build the word "+word.toLowerCase()));
+  drawBuilderScreen();
+}
+// Draws the builder screen around the EXISTING state.builder (slots/bank untouched),
+// so a rotation re-layout keeps letters the player has already placed.
+function drawBuilderScreen(){
+  const b=state.builder; if(!b) return;
+  const view=state.builderView||{emoji:"",hint:null};
   clearGame();
-  const pic=txt(640,268,emoji,{fontSize:"84px"}); S.gameScreen.add(pic);
-  if(hint){
-    const h=txt(640,338,"💡 "+hint,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold"}); S.gameScreen.add(h);
+  const port=isPort();
+  const pic=txt(CX(),port?300:268,view.emoji,{fontSize:port?"96px":"84px"}); S.gameScreen.add(pic);
+  if(view.hint){
+    const h=txt(CX(),port?392:338,"💡 "+view.hint,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold",wordWrap:{width:port?700:1100},align:"center"}); S.gameScreen.add(h);
   } else {
-    const p=txt(640,338,"Build the word for this picture!",{fontSize:"24px"}); S.gameScreen.add(p);
+    const p=txt(CX(),port?392:338,"Build the word for this picture!",{fontSize:"24px"}); S.gameScreen.add(p);
   }
   builderLayer=S.add.container(0,0); S.gameScreen.add(builderLayer);
-  const note=txt(640,672,"Tap letters to build • Tap a placed letter to take it back",{fontSize:"19px",color:"#cdd6ff"});
+  const note=txt(CX(),port?1000:672,"Tap letters to build • Tap a placed letter to take it back",{fontSize:"19px",color:"#cdd6ff",wordWrap:{width:port?700:1100},align:"center"});
   S.gameScreen.add(note);
   drawBuilder();
 }
 function drawBuilder(){
   const b=state.builder; if(!b||!builderLayer)return;
   builderLayer.removeAll(true); builderBankBtns=[];
-  // Slots row
-  const sw=76, sgap=10, totalW=b.slots.length*sw+(b.slots.length-1)*sgap;
-  const sx=640-totalW/2+sw/2;
+  // Slots row — slot size shrinks if the word would overflow the stage width
+  // (longest word is 7 letters: 7 slots fit even the 800-wide portrait stage at full size).
+  const port=isPort();
+  const sgap=10;
+  const sw=Math.min(76,Math.floor((stageW()-48-(b.slots.length-1)*sgap)/b.slots.length));
+  const totalW=b.slots.length*sw+(b.slots.length-1)*sgap;
+  const sx=CX()-totalW/2+sw/2;
   b.slots.forEach((s,i)=>{
-    const slot=S.add.container(sx+i*(sw+sgap),440);
+    const slot=S.add.container(sx+i*(sw+sgap),port?540:440);
     const g=S.add.graphics();
     if(s){ g.fillStyle(0xff9f2e,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0x000000,1); g.strokeRect(-sw/2,-42,sw,84); }
     else { g.fillStyle(0x26327a,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0xffffff,1); g.strokeRect(-sw/2,-42,sw,84); g.lineStyle(3,0x101840,1); g.strokeRect(-sw/2+5,-42+5,sw-10,84-10); }
@@ -430,16 +468,16 @@ function drawBuilder(){
     }
     builderLayer.add(slot);
   });
-  // Letter bank — wrap into rows of up to 8
-  const bw=68, bgap=10, perRow=8;
+  // Letter bank — wraps into rows (8 per row landscape, 5 bigger tiles per row portrait)
+  const bw=port?84:68, bgap=port?12:10, perRow=port?5:8;
   b.bank.forEach((item,idx)=>{
     const row=Math.floor(idx/perRow), col=idx%perRow;
     const inRow=Math.min(perRow,b.bank.length-row*perRow);
     const rowW=inRow*bw+(inRow-1)*bgap;
-    const x=640-rowW/2+bw/2+col*(bw+bgap), y=548+row*82;
+    const x=CX()-rowW/2+bw/2+col*(bw+bgap), y=(port?690:548)+row*(port?108:82);
     const used=b.slots.some(s=>s&&s.bankId===item.id);
     const btn=chunky(x,y,bw,bw,0xffffff);
-    const t=txt(0,0,item.ch,{fontSize:"32px",color:"#101840"}); btn.add(t); btn.bringToTop(t);
+    const t=txt(0,0,item.ch,{fontSize:port?"40px":"32px",color:"#101840"}); btn.add(t); btn.bringToTop(t);
     if(used){ btn.setAlpha(0.28); btn.setEnabled(false); }
     else btn.onTap(()=>{
       const idx2=b.slots.findIndex(s=>!s); if(idx2===-1)return;
@@ -465,16 +503,18 @@ function checkBuilder(){
   }
 }
 // --- Lydia: choose correct spelling ---
-function renderChoose(item){
-  const opts=shuffle([item.w,...item.wrong]);
+function renderChoose(item,round){
+  // Cache the option order on the round so a rotation re-render shows the SAME order.
+  const opts=(round&&round.viewOpts)?round.viewOpts:(round?(round.viewOpts=shuffle([item.w,...item.wrong])):shuffle([item.w,...item.wrong]));
   clearGame();
-  const pic=txt(640,262,item.e,{fontSize:"84px"}); S.gameScreen.add(pic);
-  const h=txt(640,326,"💡 "+item.h,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold"}); S.gameScreen.add(h);
-  const head=txt(640,382,"Which word is spelled right?",{fontSize:"36px",stroke:"#000000",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}});
+  const port=isPort();
+  const pic=txt(CX(),port?300:262,item.e,{fontSize:port?"96px":"84px"}); S.gameScreen.add(pic);
+  const h=txt(CX(),port?392:326,"💡 "+item.h,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold",wordWrap:{width:port?700:1100},align:"center"}); S.gameScreen.add(h);
+  const head=txt(CX(),port?472:382,"Which word is spelled right?",{fontSize:"36px",stroke:"#000000",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false},wordWrap:{width:port?720:1100},align:"center"});
   S.gameScreen.add(head);
   const btns=[];
   opts.forEach((w,i)=>{
-    const btn=chunky(640,462+i*92,560,72,0xffffff);
+    const btn=port?chunky(CX(),610+i*130,660,88,0xffffff):chunky(CX(),462+i*92,560,72,0xffffff);
     const t=txt(0,0,w,{fontSize:"30px",color:"#101840"}); t.setLetterSpacing&&t.setLetterSpacing(2); btn.add(t); btn.bringToTop(t);
     btn.word=w; btns.push(btn); S.gameScreen.add(btn);
     btn.onTap(()=>{
@@ -487,24 +527,83 @@ function renderChoose(item){
 // --- End ---
 function endGame(){
   show("screen-end"); sfxWin(); speak("You did it! Great reading!");
-  const stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
-  // Rebuild end-screen stars
-  if(S.endStars) S.endStars.forEach(im=>im.destroy());
-  S.endStars=[];
-  for(let i=0;i<3;i++){
-    const im=S.add.image(640+(i-1)*120,392,i<stars?"star-gold":"star-grey").setDisplaySize(104,104);
-    S.endScreen.add(im); S.endStars.push(im);
-    S.tweens.add({targets:im,scaleX:im.scaleX*1.15,scaleY:im.scaleY*1.15,duration:300,delay:i*140,yoyo:true,repeat:1,ease:"Quad.easeOut"});
-  }
-  S.endText.setText(`You scored ${state.score} points!\n${stars===3?"Perfect — no mistakes! 🏆":stars===2?"Great work — almost perfect! 🌈":"Good trying — keep practicing, reader! 📚"}`);
+  refreshEndContent(true);
   setProgress("Adventure complete! 🎉"); feedback("Amazing work, superstar reader! 🌟");
   // Confetti (Phaser particle emitter, coloured rects)
   if(S.confetti){ S.confetti.start(); S.time.delayedCall(2600,()=>{ if(S.confetti) S.confetti.stop(); }); }
   // Burst stars
+  const port=isPort(), by=port?470:320;
   for(let i=0;i<14;i++){
-    const st=S.add.image(640,320,"star-gold").setDisplaySize(48,48);
-    S.tweens.add({targets:st,x:640+(Math.random()*440-220),y:320+(Math.random()*340-170),scaleX:0.3,scaleY:0.3,angle:120,alpha:0,duration:1000,ease:"Quad.easeOut",onComplete:()=>st.destroy()});
+    const st=S.add.image(CX(),by,"star-gold").setDisplaySize(48,48);
+    S.tweens.add({targets:st,x:CX()+(Math.random()*440-220),y:by+(Math.random()*340-170),scaleX:0.3,scaleY:0.3,angle:120,alpha:0,duration:1000,ease:"Quad.easeOut",onComplete:()=>st.destroy()});
   }
+}
+// Positions the end screen's stars + score text for the current orientation.
+// With effects=false (a rotation re-layout) it redraws silently: no sfx, no speech, no confetti restart.
+function refreshEndContent(effects){
+  if(!S||!S.endScreen) return;
+  const stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
+  if(S.endStars) S.endStars.forEach(im=>im.destroy());
+  S.endStars=[];
+  const sy=isPort()?470:392;
+  for(let i=0;i<3;i++){
+    const im=S.add.image(CX()+(i-1)*120,sy,i<stars?"star-gold":"star-grey").setDisplaySize(104,104);
+    S.endScreen.add(im); S.endStars.push(im);
+    if(effects) S.tweens.add({targets:im,scaleX:im.scaleX*1.15,scaleY:im.scaleY*1.15,duration:300,delay:i*140,yoyo:true,repeat:1,ease:"Quad.easeOut"});
+  }
+  if(S.endText) S.endText.setText(`You scored ${state.score} points!\n${stars===3?"Perfect — no mistakes! 🏆":stars===2?"Great work — almost perfect! 🌈":"Good trying — keep practicing, reader! 📚"}`);
+}
+// ---------- Live orientation switching ----------
+// Debounced: if the window's orientation no longer matches the stage, flip the
+// game size (1280x800 <-> 800x1280) and rebuild ONLY the current screen around
+// the preserved state. Speech/music live outside Phaser and are never restarted;
+// the `rebuilding` flag stops re-renders from re-speaking the prompt.
+let relayoutTimer=null;
+function relayoutCheck(){
+  if(relayoutTimer) clearTimeout(relayoutTimer);
+  relayoutTimer=setTimeout(()=>{
+    relayoutTimer=null;
+    if(!S||!S.scale) return;
+    const wantPort=window.innerHeight>window.innerWidth;
+    const curPort=S.scale.height>S.scale.width;
+    if(wantPort===curPort) return;
+    S.scale.setGameSize(wantPort?800:1280,wantPort?1280:800);
+    applyRelayout();
+  },180);
+}
+function applyRelayout(){
+  if(!S) return;
+  rebuilding=true;
+  try{
+    // Chrome (scenery / pill / feedback / panel), preserving the live texts
+    const pTxt=S.progressText?S.progressText.text:"Choose a player!";
+    const fTxt=S.feedbackText?S.feedbackText.text:"";
+    S.buildChrome(pTxt,fTxt);
+    // Mode + end screens are cheap to rebuild wholesale
+    if(S.modeScreen){ S.tweens.killTweensOf(S.modeScreen); S.modeScreen.removeAll(true); S.buildModeScreen(); }
+    if(S.endScreen){ S.tweens.killTweensOf(S.endScreen); S.endScreen.removeAll(true); S.endStars=[]; S.buildEndScreen(); }
+    // Game screen: re-render the current round around preserved state.
+    // Round view options (tiles/cards/choice order) are cached on the round object,
+    // and the builder re-draws around state.builder, so nothing the player sees changes.
+    if(currentScreen==="screen-game"&&state.mode&&state.rounds&&state.rounds.length){
+      const r=state.rounds[state.round];
+      if(r){
+        if(r.type==="build") drawBuilderScreen();
+        else if(r.type==="letter") renderLockeLetter(r.item,r);
+        else if(r.type==="sound") renderLockeSound(r.item,r);
+        else if(r.type==="picture") renderLockePicture(r.item,r);
+        else if(r.type==="choose") renderChoose(r.item,r);
+      }
+    }
+    if(currentScreen==="screen-end") refreshEndContent(false);
+  }catch(e){ /* a failed re-layout must never kill the running game */ }
+  rebuilding=false;
+  // Restore visibility/transforms cleanly (show()'s slide-in tween is not replayed)
+  const map={"screen-mode":S.modeScreen,"screen-game":S.gameScreen,"screen-end":S.endScreen};
+  Object.keys(map).forEach(k=>{
+    const c=map[k]; if(!c) return;
+    S.tweens.killTweensOf(c); c.y=0; c.setAlpha(1); c.setVisible(k===currentScreen);
+  });
 }
 // ---------- Phaser scene ----------
 function starPoints(cx,cy,outer,inner){
@@ -531,9 +630,42 @@ class WordScene extends Phaser.Scene{
     // Confetti texture
     g=this.add.graphics(); g.fillStyle(0xffffff,1); g.fillRect(0,0,14,18); g.generateTexture("confetti",14,18); g.destroy();
 
+    // --- Screens (created first so the chrome can sit behind them) ---
+    this.modeScreen=this.add.container(0,0);
+    this.gameScreen=this.add.container(0,0);
+    this.endScreen=this.add.container(0,0);
+    this.endStars=[];
+    this.buildChrome("Choose a player!","Welcome to Word World! Pick who is playing. 🌈");
+    this.buildModeScreen();
+    this.buildEndScreen();
+    this.gameScreen.setVisible(false);
+    this.endScreen.setVisible(false);
+    // Live rotation: watch the window + Phaser's orientation events (debounced in relayoutCheck).
+    window.addEventListener("resize",relayoutCheck);
+    window.addEventListener("orientationchange",relayoutCheck);
+    if(this.scale&&this.scale.on) this.scale.on("orientationchange",relayoutCheck);
+
+    // Confetti emitter (created stopped)
+    this.confetti=this.add.particles(0,0,"confetti",{
+      x:{min:0,max:stageW()}, y:-20, lifespan:3400, speedY:{min:160,max:360}, speedX:{min:-40,max:40},
+      rotate:{min:0,max:360}, tint:[0xffd93b,0xff6b9d,0x3ddc5a,0x3be8ff,0xff9f2e,0xffffff],
+      scale:{min:0.6,max:1.15}, quantity:2, frequency:55, emitting:false
+    });
+    this.confetti.setDepth(50);
+
+    updateStarHud();
+  }
+  // Scenery strip + progress pill + feedback line + JRPG dialogue panel.
+  // Rebuilt on rotation; the strip's Y positions and the pill/feedback Ys are the
+  // same in both orientations — only widths and the panel's height change.
+  buildChrome(progressStr,feedbackStr){
+    if(this.chrome){ this.chrome.removeAll(true); this.chrome.destroy(); this.chrome=null; }
+    const W=stageW(), H=stageH(), cx=W/2, port=isPort();
+    const chrome=this.add.container(0,0); chrome.setDepth(-10); this.chrome=chrome;
     // --- Pixel scenery strip across the top (sun, clouds, hills, flowers) ---
-    const sc=this.add.graphics();
-    const R=(x,y,w,h,col)=>{ sc.fillStyle(col,1); sc.fillRect(x*4,y*1.35,w*4,h*1.35); };
+    const sc=this.add.graphics(); chrome.add(sc);
+    const ux=W/320; // horizontal unit: 4 at landscape width (as before), 2.5 at portrait width
+    const R=(x,y,w,h,col)=>{ sc.fillStyle(col,1); sc.fillRect(x*ux,y*1.35,w*ux,h*1.35); };
     // hills first (behind sun/clouds at bottom of strip)
     R(0,52,320,20,0x2fbf4a); R(0,52,70,6,0x2fbf4a); R(20,46,50,8,0x2fbf4a);
     R(110,44,90,10,0x35d957); R(130,38,50,8,0x35d957); R(240,47,80,7,0x2fbf4a);
@@ -544,46 +676,50 @@ class WordScene extends Phaser.Scene{
     // sun with a face
     R(282,6,24,24,0xffd93b); R(278,10,32,16,0xffd93b); R(286,2,16,32,0xffd93b);
     R(290,12,3,3,0x101840); R(299,12,3,3,0x101840); R(292,20,8,2,0x101840);
-
     // --- Progress pill ---
-    const pg=this.add.graphics();
-    pg.fillStyle(0x000000,1); pg.fillRoundedRect(640-330+3,104+3,660,44,6);
-    pg.fillStyle(0xffffff,1); pg.fillRoundedRect(640-330,104,660,44,6);
-    pg.lineStyle(4,0x000000,1); pg.strokeRoundedRect(640-330,104,660,44,6);
-    this.progressText=txt(640,126,"Choose a player!",{fontSize:"21px",color:"#101840"});
+    const pillW=Math.min(660,W-32);
+    const pg=this.add.graphics(); chrome.add(pg);
+    pg.fillStyle(0x000000,1); pg.fillRoundedRect(cx-pillW/2+3,104+3,pillW,44,6);
+    pg.fillStyle(0xffffff,1); pg.fillRoundedRect(cx-pillW/2,104,pillW,44,6);
+    pg.lineStyle(4,0x000000,1); pg.strokeRoundedRect(cx-pillW/2,104,pillW,44,6);
+    this.progressText=txt(cx,126,progressStr,{fontSize:"21px",color:"#101840",wordWrap:{width:pillW-24},align:"center"});
+    chrome.add(this.progressText);
     // --- Feedback line ---
-    this.feedbackText=txt(640,172,"Welcome to Word World! Pick who is playing. 🌈",{fontSize:"25px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4});
-
+    this.feedbackText=txt(cx,172,feedbackStr,{fontSize:port?"23px":"25px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4,wordWrap:{width:W-36},align:"center"});
+    chrome.add(this.feedbackText);
     // --- JRPG dialogue panel ---
-    const panel=this.add.graphics();
-    panel.fillStyle(0x101840,1); panel.fillRect(22,190,1236,596);            // navy outline
-    panel.fillStyle(0xffffff,1); panel.fillRect(30,198,1220,580);            // thick white border
-    panel.fillStyle(0x101840,1); panel.fillRect(40,208,1200,560);            // navy fill
-    panel.lineStyle(3,0xffffff,0.55); panel.strokeRect(52,220,1176,536);     // inset line (echoes original inset shadow)
-
-    // --- Screens ---
-    this.modeScreen=this.add.container(0,0);
-    this.gameScreen=this.add.container(0,0);
-    this.endScreen=this.add.container(0,0);
-    this.endStars=[];
-    this.buildModeScreen();
-    this.buildEndScreen();
-    this.gameScreen.setVisible(false);
-    this.endScreen.setVisible(false);
-
-    // Confetti emitter (created stopped)
-    this.confetti=this.add.particles(0,0,"confetti",{
-      x:{min:0,max:1280}, y:-20, lifespan:3400, speedY:{min:160,max:360}, speedX:{min:-40,max:40},
-      rotate:{min:0,max:360}, tint:[0xffd93b,0xff6b9d,0x3ddc5a,0x3be8ff,0xff9f2e,0xffffff],
-      scale:{min:0.6,max:1.15}, quantity:2, frequency:55, emitting:false
-    });
-    this.confetti.setDepth(50);
-
-    updateStarHud();
+    const px=port?14:22, py=190, pw=W-px*2, ph=H-py-(port?16:14);
+    const panel=this.add.graphics(); chrome.add(panel);
+    panel.fillStyle(0x101840,1); panel.fillRect(px,py,pw,ph);                          // navy outline
+    panel.fillStyle(0xffffff,1); panel.fillRect(px+8,py+8,pw-16,ph-16);                // thick white border
+    panel.fillStyle(0x101840,1); panel.fillRect(px+18,py+18,pw-36,ph-36);              // navy fill
+    panel.lineStyle(3,0xffffff,0.55); panel.strokeRect(px+30,py+30,pw-60,ph-60);       // inset line
+    // Keep the chrome behind the screen containers
+    this.children.bringToTop(this.modeScreen); this.children.bringToTop(this.gameScreen); this.children.bringToTop(this.endScreen);
+    if(this.confetti) this.children.bringToTop(this.confetti);
   }
   buildModeScreen(){
     const c=this.modeScreen;
     const add=(o)=>{ c.add(o); return o; };
+    const port=isPort(), cx=CX();
+    if(port){
+      // Portrait: title block up top, the two player buttons stacked big and centred
+      add(txt(cx,345,"📖✨",{fontSize:"96px"}));
+      add(txt(cx,455,"Who is playing?",{fontSize:"48px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
+      add(txt(cx,525,"Tap your name to start a 10-round word adventure!",{fontSize:"24px",wordWrap:{width:680},align:"center"}));
+      const locke=chunky(cx,715,580,210,0x3ddc5a); c.add(locke);
+      const lionP=txt(-170,-40,"🦁",{fontSize:"66px"}); locke.add(lionP);
+      const lnameP=txt(-50,-40,"Locke",{fontSize:"46px",color:"#101840"}); locke.add(lnameP);
+      const badgeP=S.add.graphics(); badgeP.fillStyle(0x101840,1); badgeP.fillCircle(110,-40,32); badgeP.lineStyle(4,0x000000,1); badgeP.strokeCircle(110,-40,32); locke.add(badgeP);
+      const ageP=txt(110,-40,"5",{fontSize:"36px",color:"#ffffff"}); locke.add(ageP);
+      const lsmallP=txt(0,52,"For parents: listen & tap — no reading needed",{fontSize:"19px",color:"#101840",wordWrap:{width:520},align:"center"}); locke.add(lsmallP);
+      locke.onTap(()=>startGame("locke"));
+      const lydia=chunky(cx,1015,580,210,0xff6b9d); c.add(lydia);
+      const lname2P=txt(0,-40,"🚀 Lydia (8)",{fontSize:"46px",color:"#101840"}); lydia.add(lname2P);
+      const ysmallP=txt(0,52,"Big spelling challenges",{fontSize:"19px",color:"#101840"}); lydia.add(ysmallP);
+      lydia.onTap(()=>startGame("lydia"));
+      return;
+    }
     add(txt(640,292,"📖✨",{fontSize:"84px"}));
     add(txt(640,368,"Who is playing?",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
     add(txt(640,422,"Tap your name to start a 10-round word adventure!",{fontSize:"23px"}));
@@ -604,6 +740,19 @@ class WordScene extends Phaser.Scene{
   buildEndScreen(){
     const c=this.endScreen;
     const add=(o)=>{ c.add(o); return o; };
+    const port=isPort(), cx=CX();
+    if(port){
+      // Portrait: heading, stars (y=470, set by refreshEndContent), text, buttons stacked
+      add(txt(cx,320,"🎉 You Did It! 🎉",{fontSize:"46px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false},wordWrap:{width:720},align:"center"}));
+      this.endText=add(txt(cx,650,"",{fontSize:"29px",align:"center",lineSpacing:12,wordWrap:{width:700}}));
+      const againP=chunky(cx,860,460,88,0xffd93b); c.add(againP);
+      const atP=txt(0,0,"▶ Play Again",{fontSize:"29px",color:"#101840"}); againP.add(atP);
+      againP.onTap(()=>startGame(state.mode||"locke"));
+      const changeP=chunky(cx,1000,460,88,0x3be8ff); c.add(changeP);
+      const ctP=txt(0,0,"Change Player",{fontSize:"29px",color:"#101840"}); changeP.add(ctP);
+      changeP.onTap(()=>{ show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
+      return;
+    }
     add(txt(640,282,"🎉 You Did It! 🎉",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
     this.endText=add(txt(640,500,"",{fontSize:"27px",align:"center",lineSpacing:10}));
     const again=chunky(430,640,400,76,0xffd93b); c.add(again);
@@ -614,11 +763,13 @@ class WordScene extends Phaser.Scene{
     change.onTap(()=>{ show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
   }
 }
+// Start in whichever orientation the device is already in; relayoutCheck flips it live after that.
+const START_PORTRAIT=(typeof window!=="undefined")&&(window.innerHeight>window.innerWidth);
 new Phaser.Game({
   type:Phaser.AUTO,
   parent:"game",
-  width:1280,
-  height:800,
+  width:START_PORTRAIT?800:1280,
+  height:START_PORTRAIT?1280:800,
   backgroundColor:"#4fb8ff",
   scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
   scene:WordScene
