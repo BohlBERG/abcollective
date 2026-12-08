@@ -139,7 +139,30 @@ function schedule(){
     nextTime+=STEP_DUR;step++;
   }
 }
-function startMusic(){if(!AC||schedTimer)return;step=0;nextTime=AC.currentTime+0.06;schedTimer=setInterval(schedule,25);}
+/* Suno theme (theme.mp3) is the primary background track; the synth march above is the fallback if the MP3 cannot load or play, so the game is never silent-broken. */
+var themeAudio=null,themeFailed=false,themePlaying=false;
+function startSynthMusic(){if(!AC||schedTimer)return;step=0;nextTime=AC.currentTime+0.06;schedTimer=setInterval(schedule,25);}
+function startMusic(){
+  if(!AC||themePlaying||schedTimer)return;
+  if(!themeFailed){
+    if(!themeAudio){
+      try{
+        themeAudio=new Audio("theme.mp3");
+        themeAudio.loop=true;themeAudio.volume=0.35;themeAudio.preload="auto";themeAudio.muted=muted;
+        themeAudio.addEventListener("error",function(){themeFailed=true;themePlaying=false;themeAudio=null;startSynthMusic();},true);
+      }catch(e){themeFailed=true;themeAudio=null;}
+    }
+    if(themeAudio){
+      try{
+        var p=themeAudio.play();
+        if(p&&p.then){p.then(function(){themePlaying=true;}).catch(function(){themeFailed=true;startSynthMusic();});}
+        else themePlaying=true;
+      }catch(e){themeFailed=true;startSynthMusic();}
+      return;
+    }
+  }
+  startSynthMusic();
+}
 function sfx(kind){
   if(!AC||muted)return;var t=AC.currentTime;
   if(kind==="click")tone(700,t,0.07,"square",0.12);
@@ -152,6 +175,7 @@ $("muteBtn").addEventListener("click",function(){
   muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";
   try{localStorage.setItem("nq_muted",muted?"1":"0");}catch(e){}
   if(AC&&masterGain)masterGain.gain.value=muted?0:0.2;
+  if(themeAudio)themeAudio.muted=muted;
   if(!muted){initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");}
 });
 $("speakBtn").addEventListener("click",function(){if(state.prompt)speak(state.prompt);});
