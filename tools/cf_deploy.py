@@ -24,6 +24,13 @@ FILES = [
     ("/number-quest/index.html", "/home/hatch/workspace/abcollective-site/number-quest/index.html", "text/html"),
     ("/word-world/index.html", "/home/hatch/workspace/abcollective-site/word-world/index.html", "text/html"),
     ("/puzzle-lab/index.html", "/home/hatch/workspace/abcollective-site/puzzle-lab/index.html", "text/html"),
+    ("/assets/space-invaders.jpg", "/home/hatch/workspace/abcollective-site/assets/space-invaders.jpg", "image/jpeg"),
+    ("/assets/artemis-iv.jpg", "/home/hatch/workspace/abcollective-site/assets/artemis-iv.jpg", "image/jpeg"),
+    ("/assets/punk-city.jpg", "/home/hatch/workspace/abcollective-site/assets/punk-city.jpg", "image/jpeg"),
+    ("/assets/snake.jpg", "/home/hatch/workspace/abcollective-site/assets/snake.jpg", "image/jpeg"),
+    ("/assets/number-quest.jpg", "/home/hatch/workspace/abcollective-site/assets/number-quest.jpg", "image/jpeg"),
+    ("/assets/word-world.jpg", "/home/hatch/workspace/abcollective-site/assets/word-world.jpg", "image/jpeg"),
+    ("/assets/puzzle-lab.jpg", "/home/hatch/workspace/abcollective-site/assets/puzzle-lab.jpg", "image/jpeg"),
 ]
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
