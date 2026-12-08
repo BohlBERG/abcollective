@@ -5,27 +5,11 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff;display:flex;flex-direction:column;
-background:#0b3b39;background-image:repeating-conic-gradient(#0d4a46 0% 25%,#0a3532 0% 50%);background-size:32px 32px}
-header{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#081c2c;border-bottom:6px solid #fff;box-shadow:0 4px 0 #000;z-index:2}
-header h1{margin:0;font-size:clamp(24px,5vw,40px);letter-spacing:1px;color:#fff;text-shadow:3px 3px 0 #0ea5a4,6px 6px 0 #000}
-header .tag{font-weight:800}
-.arcade{margin-left:auto;background:#facc15;color:#111;text-decoration:none;font-weight:900;padding:10px 14px;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:18px;min-height:48px;display:inline-flex;align-items:center}
-.mute{background:#fff;color:#111;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:24px;min-width:56px;min-height:48px;cursor:pointer;font-family:inherit}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff;display:flex;flex-direction:column;background:#07211f}
 #game{flex:1 1 auto;min-height:0;width:100%;position:relative}
 #game canvas{display:block;margin:0 auto}
-@media (orientation:portrait){
- header{padding:6px 10px;gap:8px}
- header h1{font-size:clamp(20px,6vw,32px)}
- .arcade{font-size:16px;padding:8px 10px}
-}
 </style></head>
 <body>
-<header>
-<div><h1>🧪 PUZZLE LAB</h1><div class="tag">Think • Match • Shine!</div></div>
-<a class="arcade" href="https://abcollective.ai">🏠 Arcade</a>
-<button class="mute" id="muteBtn" aria-label="Toggle sound">🔊</button>
-</header>
 <div id="game"></div>
 
 <script src="../lib/phaser.min.js"></script>
@@ -33,12 +17,13 @@ header .tag{font-weight:800}
 "use strict";
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const msgs=["You are thinking like a scientist! 🔬","Great looking! Keep going! 🌟","Curious minds find answers! 💡","Super job — try the next one! 🚀","Wow! Your brain is sparkling! ✨"];
-let msgTextObj=null;
-function setMsg(t){if(msgTextObj)msgTextObj.setText(t)}
+let LAB=null;
+function setMsg(t){ if(LAB) LAB.flashRibbon(t); }
 function starCalc(mistakes){return mistakes===0?3:(mistakes<=2?2:1)}
 
 /* AUDIO */
 let AC=null,master=null,musicGain=null,sfxGain=null,muted=false,musicStarted=false,schedTimer=null,nextTime=0,step=0,noiseBuf=null;
+let SND_TXT=null;
 function initAudio(){
  if(AC) { if(AC.state==="suspended")AC.resume(); return; }
  try{
@@ -89,11 +74,12 @@ function sfx(kind){
  else if(kind==="wrong") tone(220,t,0.22,"sine",0.22,sfxGain,165);
  else if(kind==="win"){[523,659,784,1046,1318].forEach((f,i)=>tone(f,t+i*0.11,0.22,"square",0.18,sfxGain));}
 }
-document.getElementById("muteBtn").addEventListener("click",()=>{
- muted=!muted; document.getElementById("muteBtn").textContent=muted?"🔇":"🔊";
+function toggleMute(){
+ muted=!muted;
  try{ if(master) master.gain.value=muted?0:0.20; }catch(e){}
  if(!muted) startMusic();
-});
+ if(SND_TXT) SND_TXT.setText(muted?"🔇":"🔊");
+}
 
 /* DATA */
 const PAT_ROUNDS=[
@@ -106,6 +92,13 @@ const PAT_ROUNDS=[
 ];
 const MEM_EMOJI=["🍓","🍋","🍇","🍉","🍒","🍍"];
 const SHA_POOL=["🚀","⭐","❤️","🐠","🌸","☂️","🍎","🐢","🎈","🦋","🍄","⚽","🐙","🍌"];
+const PALETTE=[0x0ea5a4,0x7c3aed,0xdb2777,0x2563eb]; // teal, purple, pink, blue
+const RIBBON_DEFAULTS={
+ menu:"★ Welcome, scientists! Pick a puzzle and earn stars! ★",
+ pattern:"Curious minds find answers!",
+ memory:"Flip two cards and find a match!",
+ shadow:"Look closely — which one matches?"
+};
 
 const FONT='system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 function T(scene,x,y,text,size,color,opts){
@@ -115,14 +108,30 @@ function T(scene,x,y,text,size,color,opts){
 
 class LabScene extends Phaser.Scene{
  constructor(){ super("lab"); }
+ preload(){
+  this.load.image("labWide","lab-wide.jpg");
+  this.load.image("labTall","lab-tall.jpg");
+  this.load.image("mascot","mascot-lydia.png");
+ }
  create(){
-  const S=this;
-  /* message bar (JRPG panel) */
-  const mb=S.add.graphics(); S.msgBar=mb;
-  mb.fillStyle(0x101b33,1); mb.fillRect(16,10,1248,58);
-  mb.lineStyle(4,0xffffff,1); mb.strokeRect(16,10,1248,58);
-  mb.lineStyle(3,0x3b82f6,1); mb.strokeRect(23,17,1234,44);
-  msgTextObj=T(S,640,39,"Welcome, scientists! Pick a puzzle and earn stars! ⭐",20,"#ffffff",{wordWrap:{width:1200}});
+  const S=this; LAB=S;
+  /* one-time textures: teal checker tile + shadow glow */
+  if(!S.textures.exists("checkTex")){
+   const cnv=S.textures.createCanvas("checkTex",64,64), ctx=cnv.getContext();
+   ctx.fillStyle="#0f5751"; ctx.fillRect(0,0,64,64);
+   ctx.fillStyle="#0a3f3b"; ctx.fillRect(0,0,32,32); ctx.fillRect(32,32,32,32);
+   cnv.refresh(); S.textures.get("checkTex").setFilter(Phaser.Textures.FilterMode.NEAREST);
+  }
+  if(!S.textures.exists("glowTex")){
+   const gc=S.textures.createCanvas("glowTex",256,256), g2=gc.getContext();
+   const grd=g2.createRadialGradient(128,128,8,128,128,128);
+   grd.addColorStop(0,"rgba(196,232,255,0.95)"); grd.addColorStop(0.55,"rgba(150,200,255,0.45)"); grd.addColorStop(1,"rgba(150,200,255,0)");
+   g2.fillStyle=grd; g2.fillRect(0,0,256,256); gc.refresh();
+  }
+  if(S.textures.exists("mascot")) S.textures.get("mascot").setFilter(Phaser.Textures.FilterMode.NEAREST);
+
+  /* lab-interior background (cover-fit per orientation, swapped in layout) */
+  S.bgImg=S.add.image(640,400,"labWide"); S.bgImg.setDepth(-10);
 
   S.screens={}; S.current="menu";
   S.screens.menu=S.add.container(0,0);
@@ -134,6 +143,7 @@ class LabScene extends Phaser.Scene{
   S.buildPattern();
   S.buildMemory();
   S.buildShadow();
+  S.buildChrome();
 
   ["pattern","memory","shadow"].forEach(k=>{ S.screens[k].setVisible(false); S.screens[k].setAlpha(0); });
   S.applyInput(S.screens.menu); S.applyInput(S.screens.pattern); S.applyInput(S.screens.memory); S.applyInput(S.screens.shadow);
@@ -141,6 +151,87 @@ class LabScene extends Phaser.Scene{
   S.layout();
   S.setupOrientation();
   S.checkOrientation();
+  S.input.on("pointerdown",()=>startMusic());
+ }
+ /* ----- header chrome: plaque, arcade pill, sound button, ribbon ----- */
+ buildChrome(){
+  const S=this, C=S.add.container(0,0); C.setDepth(100); S.chrome=C;
+  S.plaqueGfx=S.add.graphics(); C.add(S.plaqueGfx);
+  S.plaqueTitle=T(S,88,37,"PUZZLE LAB",33,"#a7f3ea"); S.plaqueTitle.setOrigin(0,0.5); S.plaqueTitle.setShadow(2,2,"#04211e"); C.add(S.plaqueTitle);
+  S.plaqueSub=T(S,88,66,"Think • Match • Shine!",14,"#ffffff"); S.plaqueSub.setOrigin(0,0.5); C.add(S.plaqueSub);
+  // sound button (teal square) — toggles music/SFX like the old DOM mute
+  const sb=S.add.container(0,48);
+  const sbg=S.add.graphics();
+  sbg.fillStyle(0x000000,0.35); sbg.fillRoundedRect(-25,-25,56,56,12);
+  sbg.fillStyle(0x0ea5a4,1); sbg.fillRoundedRect(-28,-28,56,56,12);
+  sbg.lineStyle(3,0xd9930d,1); sbg.strokeRoundedRect(-28,-28,56,56,12);
+  sb.add(sbg);
+  SND_TXT=T(S,0,0,muted?"🔇":"🔊",24,"#ffffff"); sb.add(SND_TXT);
+  sb.setInteractive({hitArea:new Phaser.Geom.Rectangle(-28,-28,56,56),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+  sb.on("pointerdown",()=>{ S.tweens.add({targets:sb,scaleX:0.92,scaleY:0.92,duration:70,yoyo:true}); toggleMute(); });
+  C.add(sb); S.soundBtn=sb;
+  // arcade pill (orange) — navigates home
+  const ab=S.add.container(0,48);
+  const abg=S.add.graphics();
+  abg.fillStyle(0x000000,0.35); abg.fillRoundedRect(-85,-25,176,56,28);
+  abg.fillStyle(0xf59e0b,1); abg.fillRoundedRect(-88,-28,176,56,28);
+  abg.lineStyle(3,0xffffff,1); abg.strokeRoundedRect(-88,-28,176,56,28);
+  ab.add(abg);
+  const abt=T(S,0,0,"🏠 Arcade",20,"#14213d"); ab.add(abt);
+  ab.setInteractive({hitArea:new Phaser.Geom.Rectangle(-88,-28,176,56),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+  ab.on("pointerdown",()=>{ window.location.href="/"; });
+  C.add(ab); S.arcadeBtn=ab;
+  // ribbon
+  S.ribbonGfx=S.add.graphics(); C.add(S.ribbonGfx);
+  S.ribbonDefault=RIBBON_DEFAULTS.menu;
+  S.ribbonTxt=T(S,640,128,S.ribbonDefault,20,"#ffffff",{wordWrap:{width:1180}});
+  C.add(S.ribbonTxt);
+ }
+ drawTube(g,cx,cy){
+  // small green test tube leaning left, drawn from rotated-rect points
+  const ang=-0.42, ax=Math.cos(ang), ay=Math.sin(ang), px=-ay, py=ax, L=23, Wd=7.5;
+  const pt=(a,b)=>[cx+ax*a+px*b, cy+ay*a+py*b];
+  const corners=[pt(-L,-Wd),pt(-L,Wd),pt(L,Wd),pt(L,-Wd)];
+  g.fillStyle(0xdff6ff,0.95); g.fillPoints(corners.map(p=>({x:p[0],y:p[1]})),true);
+  const liq=[pt(2,-Wd+2),pt(2,Wd-2),pt(L-2,Wd-2),pt(L-2,-Wd+2)];
+  g.fillStyle(0x22c55e,1); g.fillPoints(liq.map(p=>({x:p[0],y:p[1]})),true);
+  g.lineStyle(2,0x9fd8e8,1); g.strokePoints(corners.map(p=>({x:p[0],y:p[1]})),true);
+  const rim=[pt(-L-3,-Wd-2),pt(-L-3,Wd+2),pt(-L+3,Wd+2),pt(-L+3,-Wd-2)];
+  g.fillStyle(0xffffff,1); g.fillPoints(rim.map(p=>({x:p[0],y:p[1]})),true);
+ }
+ drawChrome(){
+  const S=this; if(!S.plaqueGfx)return;
+  const W=S.scale.width, P=S.portrait, g=S.plaqueGfx;
+  const pw=P?404:452;
+  g.clear();
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(17,13,pw,76,14);
+  g.fillStyle(0x101b33,1); g.fillRoundedRect(14,10,pw,76,14);
+  g.lineStyle(4,0xd9930d,1); g.strokeRoundedRect(14,10,pw,76,14);
+  g.lineStyle(2,0x3b82f6,1); g.strokeRoundedRect(20,16,pw-12,64,10);
+  S.drawTube(g,52,48);
+  S.plaqueTitle.setPosition(84,37); S.plaqueTitle.setFontSize(P?29:33);
+  S.plaqueSub.setPosition(84,65);
+  S.arcadeBtn.setPosition(W-102,48);
+  S.soundBtn.setPosition(W-102-88-12-28,48);
+  const rg=S.ribbonGfx, rh=P?76:64, rcy=96+rh/2;
+  rg.clear();
+  rg.fillStyle(0x000000,0.35); rg.fillRoundedRect(17,99,W-28,rh,14);
+  rg.fillStyle(0x101b33,1); rg.fillRoundedRect(14,96,W-28,rh,14);
+  rg.lineStyle(3,0xd9930d,1); rg.strokeRoundedRect(14,96,W-28,rh,14);
+  if(S.ribbonTxt){ S.ribbonTxt.setPosition(W/2,rcy); S.ribbonTxt.setFontSize(P?19:20); if(S.ribbonTxt.setWordWrapWidth)S.ribbonTxt.setWordWrapWidth(W-90); }
+ }
+ flashRibbon(t){
+  const S=this; if(!S.ribbonTxt)return;
+  let s=String(t).replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\uFE0F]/gu,"").replace(/\s+/g," ").trim();
+  if(s && s.charAt(0)!=="★") s="★ "+s+" ★";
+  if(s) S.ribbonTxt.setText(s);
+  if(S._ribTimer) S._ribTimer.remove(false);
+  S._ribTimer=S.time.delayedCall(2800,()=>{ if(S.ribbonTxt)S.ribbonTxt.setText(S.ribbonDefault); });
+ }
+ setRibbonDefault(name){
+  const S=this; S.ribbonDefault=RIBBON_DEFAULTS[name]||RIBBON_DEFAULTS.menu;
+  if(S._ribTimer){ S._ribTimer.remove(false); S._ribTimer=null; }
+  if(S.ribbonTxt) S.ribbonTxt.setText(S.ribbonDefault);
  }
  /* ----- orientation / responsive layout ----- */
  isPortrait(){ return this.scale.height>this.scale.width; }
@@ -164,43 +255,17 @@ class LabScene extends Phaser.Scene{
   // setGameSize may apply a tick later; re-run once so positions use the final size
   if(S.time)S.time.delayedCall(60,()=>S.layout());
  }
- drawMsgBar(){
-  const S=this,W=S.scale.width,g=S.msgBar; if(!g)return;
-  g.clear();
-  g.fillStyle(0x101b33,1); g.fillRect(16,10,W-32,58);
-  g.lineStyle(4,0xffffff,1); g.strokeRect(16,10,W-32,58);
-  g.lineStyle(3,0x3b82f6,1); g.strokeRect(23,17,W-46,44);
-  if(msgTextObj){ msgTextObj.setPosition(W/2,39); if(msgTextObj.setWordWrapWidth)msgTextObj.setWordWrapWidth(W-80); }
- }
- redrawPanelGfx(g,cx,cy,w,h){
-  g.clear();
-  g.fillStyle(0x000000,0.4); g.fillRect(cx-w/2+8,cy-h/2+8,w,h);
-  g.fillStyle(0xecfeff,1); g.fillRect(cx-w/2,cy-h/2,w,h);
-  g.lineStyle(6,0x000000,1); g.strokeRect(cx-w/2,cy-h/2,w,h);
-  g._cx=cx; g._cy=cy; g._w=w; g._h=h;
- }
- resizeBtn(c,w,h){
-  if(!c||!c._gfx)return;
-  const g=c._gfx, wasEn=c.input?c.input.enabled:true;
-  g.clear();
-  g.fillStyle(0x000000,1); g.fillRect(-w/2+5,-h/2+5,w,h);
-  g.fillStyle(c._fill,1); g.fillRect(-w/2,-h/2,w,h);
-  g.lineStyle(c._borderW||5,0x000000,1); g.strokeRect(-w/2,-h/2,w,h);
-  c._w=w; c._h=h;
-  c.setInteractive({hitArea:new Phaser.Geom.Rectangle(-w/2,-h/2,w,h),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
-  if(c.input)c.input.enabled=wasEn;
- }
- resizePill(c,w){
-  if(!c||!c._gfx)return;
-  const g=c._gfx; g.clear();
-  g.fillStyle(0x101b33,1); g.fillRect(-w/2,-26,w,52);
-  g.lineStyle(3,0xffffff,1); g.strokeRect(-w/2,-26,w,52);
-  c._w=w;
- }
  layout(){
   const S=this; if(!S.screens)return;
   const P=S.isPortrait(); S.portrait=P;
-  S.drawMsgBar();
+  const W=S.scale.width, H=S.scale.height;
+  if(S.bgImg){
+   const key=P?"labTall":"labWide";
+   if(S.bgImg.texture.key!==key) S.bgImg.setTexture(key);
+   const iw=S.bgImg.width, ih=S.bgImg.height, sc=Math.max(W/iw,H/ih);
+   S.bgImg.setDisplaySize(iw*sc,ih*sc); S.bgImg.setPosition(W/2,H/2);
+  }
+  S.drawChrome();
   S.layoutMenu(); S.layoutPattern(); S.layoutMemory(); S.layoutShadow();
   [S.patResult,S.memResult,S.shaResult].forEach(r=>{ if(r)S.layoutResult(r); });
  }
@@ -213,29 +278,78 @@ class LabScene extends Phaser.Scene{
  showScreen(name){
   const S=this; if(S.current===name)return;
   const old=S.screens[S.current], nw=S.screens[name]; S.current=name;
+  S.setRibbonDefault(name);
   S.tweens.add({targets:old,alpha:0,duration:180,onComplete:()=>{ old.setVisible(false); S.applyInput(old); }});
   nw.setVisible(true); nw.setAlpha(0); nw.y=16;
   S.applyInput(nw);
   S.tweens.add({targets:nw,alpha:1,y:0,duration:220,ease:"Quad.easeOut"});
  }
- goMenu(){ setMsg("Welcome back to the Lab! Pick another puzzle! 🧪"); this.showScreen("menu"); }
- /* paper panel with hard shadow offset */
+ goMenu(){ this.showScreen("menu"); setMsg("Welcome back to the Lab! Pick another puzzle! 🧪"); }
+ /* teal-checker panel with gold border + corner rivets */
  panel(parent,x,y,w,h){
+  const c=this.add.container(0,0);
   const g=this.add.graphics();
-  g.fillStyle(0x000000,0.4); g.fillRect(x-w/2+8,y-h/2+8,w,h);
-  g.fillStyle(0xecfeff,1); g.fillRect(x-w/2,y-h/2,w,h);
-  g.lineStyle(6,0x000000,1); g.strokeRect(x-w/2,y-h/2,w,h);
-  parent.add(g); g._cx=x; g._cy=y; g._w=w; g._h=h; return g;
+  const ts=this.add.tileSprite(x,y,w-14,h-14,"checkTex"); ts.setOrigin(0.5,0.5);
+  c.add(g); c.add(ts);
+  c._gfx=g; c._tile=ts;
+  parent.add(c);
+  this.drawPanel(c,x,y,w,h);
+  return c;
+ }
+ drawPanel(c,cx,cy,w,h){
+  const g=c._gfx; if(!g)return;
+  g.clear();
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(cx-w/2+6,cy-h/2+7,w,h,20);
+  g.fillStyle(0xd9930d,1); g.fillRoundedRect(cx-w/2,cy-h/2,w,h,20);
+  g.lineStyle(2,0xffe9a8,1); g.strokeRoundedRect(cx-w/2+5,cy-h/2+5,w-10,h-10,15);
+  const ts=c._tile; if(ts){ ts.setPosition(cx,cy); ts.setSize(w-14,h-14); }
+  g.fillStyle(0x9fd8e8,1);
+  [[cx-w/2+22,cy-h/2+22],[cx+w/2-22,cy-h/2+22],[cx-w/2+22,cy+h/2-22],[cx+w/2-22,cy+h/2-22]].forEach(p=>g.fillCircle(p[0],p[1],7));
+  g.fillStyle(0x2b6cb0,1);
+  [[cx-w/2+22,cy-h/2+22],[cx+w/2-22,cy-h/2+22],[cx-w/2+22,cy+h/2-22],[cx+w/2-22,cy+h/2-22]].forEach(p=>g.fillCircle(p[0],p[1],3));
+  c._cx=cx; c._cy=cy; c._w=w; c._h=h;
+ }
+ redrawPanelGfx(c,cx,cy,w,h){ this.drawPanel(c,cx,cy,w,h); }
+ /* cream label with gold border */
+ drawLabelGfx(g,w,h){
+  g.clear();
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(-w/2+4,-h/2+5,w,h,16);
+  g.fillStyle(0xfff7dd,1); g.fillRoundedRect(-w/2,-h/2,w,h,16);
+  g.lineStyle(4,0xd9930d,1); g.strokeRoundedRect(-w/2,-h/2,w,h,16);
+ }
+ label(parent,x,y,w,h,text,size){
+  const c=this.add.container(x,y);
+  const g=this.add.graphics(); this.drawLabelGfx(g,w,h); c.add(g);
+  const t=T(this,0,0,text,size,"#14213d",{wordWrap:{width:w-36}}); c.add(t);
+  c._gfx=g; c._labelText=t; c._w=w; c._h=h;
+  parent.add(c); return c;
+ }
+ resizeLabel(c,w,h){
+  if(!c||!c._gfx)return;
+  this.drawLabelGfx(c._gfx,w,h); c._w=w; c._h=h;
+  if(c._labelText&&c._labelText.setWordWrapWidth)c._labelText.setWordWrapWidth(w-36);
+ }
+ /* navy/cream banner with gold border (menu + pattern footers) */
+ drawBannerGfx(g,x,y,w,h){
+  g.clear();
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(x+5,y+6,w,h,16);
+  g.fillStyle(0x101b33,1); g.fillRoundedRect(x,y,w,h,16);
+  g.lineStyle(4,0xd9930d,1); g.strokeRoundedRect(x,y,w,h,16);
+  g.lineStyle(2,0x3b82f6,1); g.strokeRoundedRect(x+7,y+7,w-14,h-14,11);
  }
  /* button: centred container, graphics panel + lines of text */
+ drawBtnGfx(c,w,h){
+  const g=c._gfx; g.clear();
+  g.fillStyle(0x000000,0.4); g.fillRoundedRect(-w/2+5,-h/2+5,w,h,14);
+  g.fillStyle(c._fill,1); g.fillRoundedRect(-w/2,-h/2,w,h,14);
+  g.lineStyle(c._borderW||5,0x000000,1); g.strokeRoundedRect(-w/2,-h/2,w,h,14);
+ }
  btn(parent,x,y,w,h,fill,lines,onTap,borderW){
   const S=this; const c=S.add.container(x,y);
   const g=S.add.graphics();
-  g.fillStyle(0x000000,1); g.fillRect(-w/2+5,-h/2+5,w,h);
-  g.fillStyle(fill,1); g.fillRect(-w/2,-h/2,w,h);
-  g.lineStyle(borderW||5,0x000000,1); g.strokeRect(-w/2,-h/2,w,h);
-  c.add(g);
   c._gfx=g; c._fill=fill; c._borderW=borderW||5; c._w=w; c._h=h; c._texts=[];
+  S.drawBtnGfx(c,w,h);
+  c.add(g);
   lines.forEach(L=>{
    const t=T(S,0,L.dy||0,L.text,L.size,L.color||"#ffffff",L.opts||{});
    if(L.shadow)t.setShadow(2,2,"#000000");
@@ -249,15 +363,33 @@ class LabScene extends Phaser.Scene{
   });
   parent.add(c); return c;
  }
- pill(parent,x,y,w,text){
+ resizeBtn(c,w,h){
+  if(!c||!c._gfx)return;
+  const wasEn=c.input?c.input.enabled:true;
+  this.drawBtnGfx(c,w,h);
+  c._w=w; c._h=h;
+  c.setInteractive({hitArea:new Phaser.Geom.Rectangle(-w/2,-h/2,w,h),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+  if(c.input)c.input.enabled=wasEn;
+ }
+ /* pill: navy (white text) or cream (dark text), gold border */
+ drawPillGfx(c,w){
+  const g=c._gfx; g.clear();
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(-w/2+3,-26+4,w,52,26);
+  g.fillStyle(c._fill,1); g.fillRoundedRect(-w/2,-26,w,52,26);
+  g.lineStyle(3,0xd9930d,1); g.strokeRoundedRect(-w/2,-26,w,52,26);
+ }
+ pill(parent,x,y,w,text,fill,tcolor){
   const c=this.add.container(x,y);
   const g=this.add.graphics();
-  g.fillStyle(0x101b33,1); g.fillRect(-w/2,-26,w,52);
-  g.lineStyle(3,0xffffff,1); g.strokeRect(-w/2,-26,w,52);
-  c._gfx=g; c._w=w;
+  c._gfx=g; c._fill=(fill===undefined?0x101b33:fill); c._w=w;
+  this.drawPillGfx(c,w);
   c.add(g);
-  const t=T(this,0,0,text,18,"#ffffff"); c.add(t); c.pillText=t;
+  const t=T(this,0,0,text,18,tcolor||"#ffffff"); c.add(t); c.pillText=t;
   parent.add(c); return c;
+ }
+ resizePill(c,w){
+  if(!c||!c._gfx)return;
+  this.drawPillGfx(c,w); c._w=w;
  }
  shake(obj){
   const ox=obj.x;
@@ -276,19 +408,24 @@ class LabScene extends Phaser.Scene{
  }
  resultGeom(){
   const S=this,CX=S.CX();
-  if(S.isPortrait())return{cx:CX,cy:630,pw:700,ph:560,titleY:462,starsY:548,lineY:636,again:{x:CX,y:758,w:330,h:70},menu:{x:CX,y:850,w:330,h:70}};
-  return{cx:640,cy:430,pw:780,ph:400,titleY:300,starsY:378,lineY:452,again:{x:480,y:545,w:250,h:64},menu:{x:800,y:545,w:250,h:64}};
+  if(S.isPortrait())return{cx:CX,cy:761,pw:752,ph:1006,titleY:500,starsY:600,lineY:700,again:{x:CX,y:855,w:330,h:70},menu:{x:CX,y:965,w:330,h:70},mascot:{x:120,y:1252,h:150}};
+  return{cx:640,cy:511,pw:1216,ph:546,titleY:380,starsY:466,lineY:536,again:{x:480,y:640,w:250,h:64},menu:{x:800,y:640,w:250,h:64},mascot:{x:130,y:778,h:170}};
  }
  buildResult(parent,title,starsN,line,onAgain){
   const S=this; parent.removeAll(true);
   const R=S.resultGeom();
   const gfx=S.panel(parent,R.cx,R.cy,R.pw,R.ph);
-  const h=T(S,R.cx,R.titleY,title,32,"#0f172a"); h.setShadow(2,2,"#facc15"); parent.add(h);
+  const h=T(S,R.cx,R.titleY,title,32,"#ffffff"); h.setShadow(2,2,"#04211e"); parent.add(h);
   const st=S.stars(parent,R.cx,R.starsY,starsN);
-  const ln=T(S,R.cx,R.lineY,line,20,"#0f172a"); parent.add(ln);
+  const ln=T(S,R.cx,R.lineY,line,20,"#ffffff"); ln.setShadow(2,2,"#04211e"); parent.add(ln);
   const ag=S.btn(parent,R.again.x,R.again.y,R.again.w,R.again.h,0x22c55e,[{text:"▶ Play Again",size:22,color:"#ffffff"}],()=>{ onAgain(); });
   const mn=S.btn(parent,R.menu.x,R.menu.y,R.menu.w,R.menu.h,0x3b82f6,[{text:"← Lab Menu",size:22,color:"#ffffff"}],()=>{ S.showScreen("menu"); });
-  parent._result={gfx:gfx,title:h,stars:st,line:ln,again:ag,menu:mn};
+  let mas=null;
+  if(S.textures.exists("mascot")){
+   mas=S.add.image(R.mascot.x,R.mascot.y,"mascot"); mas.setOrigin(0.5,1);
+   mas.setDisplaySize(mas.width*R.mascot.h/mas.height,R.mascot.h); parent.add(mas);
+  }
+  parent._result={gfx:gfx,title:h,stars:st,line:ln,again:ag,menu:mn,mascot:mas};
   parent.setVisible(true); S.applyInput(parent);
  }
  layoutResult(parent){
@@ -299,94 +436,70 @@ class LabScene extends Phaser.Scene{
   res.line.setPosition(R.cx,R.lineY);
   res.again.setPosition(R.again.x,R.again.y); S.resizeBtn(res.again,R.again.w,R.again.h);
   res.menu.setPosition(R.menu.x,R.menu.y); S.resizeBtn(res.menu,R.menu.w,R.menu.h);
+  if(res.mascot){ res.mascot.setPosition(R.mascot.x,R.mascot.y); res.mascot.setDisplaySize(res.mascot.width*R.mascot.h/res.mascot.height,R.mascot.h); }
  }
  hideResult(parent){ parent.setVisible(false); this.applyInput(parent); }
 
  /* ---------- MENU ---------- */
  buildMenu(){
   const S=this, M=S.screens.menu;
-  /* pixel lab scene, redrawn from the original SVG (640x150, scaled 1.5) */
-  const lab=S.add.container(160,88); lab.setScale(1.5); M.add(lab); S.menuLab=lab;
-  const g=S.add.graphics();
-  const R=(x,y,w,h,c)=>{ g.fillStyle(c,1); g.fillRect(x,y,w,h); };
-  R(0,0,640,150,0x99f6e4); R(0,118,640,32,0x134e4a);
-  R(20,20,600,10,0x78350f); R(20,86,600,10,0x78350f);
-  R(40,42,18,44,0xef4444); R(62,38,18,48,0x3b82f6); R(84,46,18,40,0xfacc15);
-  R(520,40,20,46,0xa855f7); R(544,48,20,38,0x22c55e);
-  // flask 1
-  R(170,30,16,28,0xe0f2fe); R(158,58,40,58,0xe0f2fe); R(162,78,32,34,0x22c55e);
-  // beaker 2
-  R(300,58,70,58,0xe0f2fe); R(306,82,58,28,0xf472b6);
-  // flask 3
-  R(450,28,16,30,0xe0f2fe); R(432,58,52,58,0xe0f2fe); R(438,76,40,36,0x3b82f6);
-  // puzzle pieces motif
-  R(250,18,28,28,0xfacc15); R(262,8,12,12,0xfacc15);
-  R(390,18,28,28,0xef4444); R(402,8,12,12,0xef4444);
-  g.lineStyle(4,0x000000,1); g.strokeRect(0,0,640,150);
-  lab.add(g);
-  // rising bubbles (original: rise 22px, steps easing, fade out, loop)
-  const bubs=[
-   {x:172,y:92,w:8,h:8,c:0xbbf7d0,d:1600,dl:0},{x:186,y:100,w:6,h:6,c:0xbbf7d0,d:2100,dl:400},
-   {x:320,y:96,w:8,h:8,c:0xfbcfe8,d:2100,dl:400},{x:342,y:90,w:6,h:6,c:0xfbcfe8,d:1300,dl:700},
-   {x:330,y:104,w:6,h:6,c:0xffffff,d:1600,dl:0},
-   {x:452,y:94,w:8,h:8,c:0xbfdbfe,d:1300,dl:700},{x:466,y:102,w:6,h:6,c:0xbfdbfe,d:1600,dl:0}
-  ];
-  bubs.forEach(b=>{
-   const r=S.add.rectangle(b.x,b.y,b.w,b.h,b.c); r.setOrigin(0,0); lab.add(r);
-   S.tweens.add({targets:r,y:b.y-22,alpha:0,duration:b.d,delay:b.dl,ease:"Stepped",repeat:-1});
-  });
-
-  const mk=(x,fill,icon,title,desc,fn)=>S.btn(M,x,452,384,208,fill,[
-   {text:icon,size:52,dy:-58,shadow:true},
-   {text:title,size:29,dy:8,shadow:true},
-   {text:desc,size:17,dy:52}
+  const mk=(x,fill,icon,title,desc,fn)=>S.btn(M,x,440,384,230,fill,[
+   {text:icon,size:52,dy:-62,shadow:true},
+   {text:title,size:29,dy:6,shadow:true},
+   {text:desc,size:17,dy:54}
   ],()=>{ startMusic(); fn(); });
   S.menuBtns=[
-   mk(244,0x0ea5a4,"🔴🔵❓","Pattern Lab","What comes next?",()=>S.startPattern()),
-   mk(640,0x7c3aed,"🃏🍓🃏","Memory Match","Find the pairs!",()=>S.startMemory()),
-   mk(1036,0xdb2777,"👤🍎","Shadow Match","Whose shadow is it?",()=>S.startShadow())
+   mk(244,0x0ea5a4,"🔴 🔵 ❔","Pattern Lab","What comes next?",()=>S.startPattern()),
+   mk(640,0x7c3aed,"⚛ 🍓 ⚛","Memory Match","Find the pairs!",()=>S.startMemory()),
+   mk(1036,0xdb2777,"👤 🍎","Shadow Match","Whose shadow is it?",()=>S.startShadow())
   ];
-
-  const bg=S.add.graphics(); S.menuInfoGfx=bg;
-  bg.fillStyle(0x101b33,1); bg.fillRect(60,592,1160,72);
-  bg.lineStyle(4,0xffffff,1); bg.strokeRect(60,592,1160,72);
-  bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(67,599,1146,58);
-  M.add(bg);
-  S.menuInfoText=T(S,640,628,"Great scientists ask big questions. Lydia: try for perfect stars! Locke: tap, explore, and have fun! 💡",18,"#ffffff",{wordWrap:{width:1120}});
+  const bg=S.add.graphics(); S.menuInfoGfx=bg; M.add(bg);
+  S.menuInfoText=T(S,700,690,"Great scientists ask big questions. Try, explore, and have fun! ✦★✦",19,"#ffffff",{wordWrap:{width:920}});
   M.add(S.menuInfoText);
+  if(S.textures.exists("mascot")){
+   S.menuMascot=S.add.image(150,778,"mascot"); S.menuMascot.setOrigin(0.5,1);
+   S.menuMascot.setDisplaySize(S.menuMascot.width*200/S.menuMascot.height,200);
+   M.add(S.menuMascot);
+  }
  }
  layoutMenu(){
-  const S=this; if(!S.menuLab)return;
+  const S=this; if(!S.menuBtns)return;
   const P=S.portrait, CX=S.CX(), bg=S.menuInfoGfx, tx=S.menuInfoText;
   if(!P){
-   S.menuLab.setPosition(160,88); S.menuLab.setScale(1.5);
    const xs=[244,640,1036];
-   S.menuBtns.forEach((b,i)=>{ b.setPosition(xs[i],452); S.resizeBtn(b,384,208); b._texts.forEach(t=>t.setY(t._dy)); });
-   if(bg){ bg.clear(); bg.fillStyle(0x101b33,1); bg.fillRect(60,592,1160,72); bg.lineStyle(4,0xffffff,1); bg.strokeRect(60,592,1160,72); bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(67,599,1146,58); }
-   if(tx){ tx.setPosition(640,628); if(tx.setWordWrapWidth)tx.setWordWrapWidth(1120); }
+   S.menuBtns.forEach((b,i)=>{ b.setPosition(xs[i],440); S.resizeBtn(b,384,230); b._texts.forEach(t=>t.setY(t._dy)); });
+   if(bg)S.drawBannerGfx(bg,60,646,1160,88);
+   if(tx){ tx.setPosition(700,690); if(tx.setWordWrapWidth)tx.setWordWrapWidth(920); }
+   if(S.menuMascot){ S.menuMascot.setPosition(150,778); S.menuMascot.setDisplaySize(S.menuMascot.width*200/S.menuMascot.height,200); }
   } else {
-   // lab artwork (640 wide) scales to the 800 stage with 20px margins
-   const sc=760/640;
-   S.menuLab.setPosition(20,84); S.menuLab.setScale(sc);
-   const ys=[398,604,810];
-   S.menuBtns.forEach((b,i)=>{ b.setPosition(CX,ys[i]); S.resizeBtn(b,620,190); b._texts.forEach(t=>t.setY(t._dy)); });
-   if(bg){ bg.clear(); bg.fillStyle(0x101b33,1); bg.fillRect(20,960,760,200); bg.lineStyle(4,0xffffff,1); bg.strokeRect(20,960,760,200); bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(27,967,746,186); }
-   if(tx){ tx.setPosition(CX,1060); if(tx.setWordWrapWidth)tx.setWordWrapWidth(700); }
+   const ys=[420,640,860];
+   S.menuBtns.forEach((b,i)=>{ b.setPosition(CX,ys[i]); S.resizeBtn(b,620,200); b._texts.forEach(t=>t.setY(t._dy)); });
+   if(bg)S.drawBannerGfx(bg,24,1020,752,176);
+   if(tx){ tx.setPosition(452,1108); if(tx.setWordWrapWidth)tx.setWordWrapWidth(540); }
+   if(S.menuMascot){ S.menuMascot.setPosition(108,1266); S.menuMascot.setDisplaySize(S.menuMascot.width*180/S.menuMascot.height,180); }
   }
  }
 
  /* ---------- PATTERN LAB ---------- */
  buildPattern(){
   const S=this, P=S.screens.pattern;
-  S.patBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
-  S.patInfo=S.pill(P,330,112,210,"Round 1 / 6");
-  S.patTitlePill=S.pill(P,545,112,210,"⭐ Pattern Lab");
+  S.patBack=S.btn(P,118,196,188,52,0xfff7dd,[{text:"← Lab Menu",size:18,color:"#14213d"}],()=>S.goMenu(),4);
+  S.patInfo=S.pill(P,322,196,200,"Round 1 / 6");
+  S.patTitlePill=S.pill(P,547,196,230,"★ Pattern Lab");
   S.patMain=S.add.container(0,0); P.add(S.patMain);
-  S.patPanelGfx=S.panel(S.patMain,640,450,1140,540);
-  const h=T(S,640,222,"What comes next?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.patMain.add(h); S.patTitle=h;
-  S.patSub=T(S,640,268,"Look at the pattern. Tap the missing piece!",19,"#0f172a"); S.patMain.add(S.patSub);
+  S.patPanelGfx=S.panel(S.patMain,640,511,1216,546);
+  S.patLabel=S.label(S.patMain,640,292,560,64,"What comes next?",28);
+  S.patSub=T(S,640,348,"Look at the pattern. Tap the missing piece!",19,"#ffffff"); S.patSub.setShadow(2,2,"#04211e"); S.patMain.add(S.patSub);
   S.patSeq=S.add.container(0,0); S.patMain.add(S.patSeq);
   S.patChoices=S.add.container(0,0); S.patMain.add(S.patChoices);
+  const bg=S.add.graphics(); S.patBannerGfx=bg; S.patMain.add(bg);
+  S.patBannerText=T(S,700,724,"Great scientists solve patterns! Find the next piece!",19,"#ffffff",{wordWrap:{width:1000}});
+  S.patMain.add(S.patBannerText);
+  if(S.textures.exists("mascot")){
+   S.patMascot=S.add.image(140,782,"mascot"); S.patMascot.setOrigin(0.5,1);
+   S.patMascot.setDisplaySize(S.patMascot.width*150/S.patMascot.height,150);
+   S.patMain.add(S.patMascot);
+  }
   S.patResult=S.add.container(0,0); S.patResult.setVisible(false); P.add(S.patResult);
   S.patRound=0; S.patMistakes=0; S.patAnswer="";
  }
@@ -396,34 +509,51 @@ class LabScene extends Phaser.Scene{
   const gap=10, avail=800-40-32; // stage minus margins and panel padding
   return Math.min(84,Math.floor((avail-(n-1)*gap)/n));
  }
- patSeqY(){ return this.portrait?500:372; }
- patChoiceY(){ return this.portrait?742:548; }
+ patSeqY(){ return this.portrait?590:470; }
+ patChoiceY(){ return this.portrait?905:622; }
  patChoiceSize(){ return this.portrait?118:104; }
+ drawSlotGfx(sl,slot){
+  const g=sl.g; g.clear();
+  if(sl.isQ){
+   g.fillStyle(0x000000,0.4); g.fillCircle(4,5,slot/2);
+   g.fillStyle(0xffffff,1); g.fillCircle(0,0,slot/2);
+   g.lineStyle(5,0xd9930d,1); g.strokeCircle(0,0,slot/2);
+  } else {
+   g.fillStyle(0x000000,0.4); g.fillRoundedRect(-slot/2+4,-slot/2+5,slot,slot,12);
+   g.fillStyle(0xfff7dd,1); g.fillRoundedRect(-slot/2,-slot/2,slot,slot,12);
+   g.lineStyle(4,0x000000,1); g.strokeRoundedRect(-slot/2,-slot/2,slot,slot,12);
+  }
+ }
  layoutPattern(){
   const S=this; if(!S.patPanelGfx)return;
   const P=S.portrait, CX=S.CX();
   if(!P){
-   S.patBack.setPosition(118,112); S.resizeBtn(S.patBack,188,52);
-   S.patInfo.setPosition(330,112); S.resizePill(S.patInfo,210);
-   S.patTitlePill.setPosition(545,112); S.resizePill(S.patTitlePill,210);
-   S.redrawPanelGfx(S.patPanelGfx,640,450,1140,540);
-   S.patTitle.setPosition(640,222); S.patSub.setPosition(640,268);
+   S.patBack.setPosition(118,196); S.resizeBtn(S.patBack,188,52);
+   S.patInfo.setPosition(322,196); S.resizePill(S.patInfo,200);
+   S.patTitlePill.setPosition(547,196); S.resizePill(S.patTitlePill,230);
+   S.redrawPanelGfx(S.patPanelGfx,640,511,1216,546);
+   S.patLabel.setPosition(640,292); S.resizeLabel(S.patLabel,560,64);
+   S.patSub.setPosition(640,348);
+   if(S.patBannerGfx)S.drawBannerGfx(S.patBannerGfx,70,692,1140,64);
+   if(S.patBannerText){ S.patBannerText.setPosition(700,724); if(S.patBannerText.setWordWrapWidth)S.patBannerText.setWordWrapWidth(1000); }
+   if(S.patMascot){ S.patMascot.setPosition(140,782); S.patMascot.setDisplaySize(S.patMascot.width*150/S.patMascot.height,150); }
   } else {
-   S.patBack.setPosition(102,112); S.resizeBtn(S.patBack,184,52);
-   S.patInfo.setPosition(302,112); S.resizePill(S.patInfo,196);
-   S.patTitlePill.setPosition(512,112); S.resizePill(S.patTitlePill,196);
-   S.redrawPanelGfx(S.patPanelGfx,CX,660,760,940);
-   S.patTitle.setPosition(CX,282); S.patSub.setPosition(CX,328);
+   S.patBack.setPosition(101,216); S.resizeBtn(S.patBack,170,52);
+   S.patInfo.setPosition(291,216); S.resizePill(S.patInfo,190);
+   S.patTitlePill.setPosition(506,216); S.resizePill(S.patTitlePill,220);
+   S.redrawPanelGfx(S.patPanelGfx,CX,761,752,1006);
+   S.patLabel.setPosition(CX,322); S.resizeLabel(S.patLabel,600,76);
+   S.patSub.setPosition(CX,392);
+   if(S.patBannerGfx)S.drawBannerGfx(S.patBannerGfx,36,1120,728,110);
+   if(S.patBannerText){ S.patBannerText.setPosition(452,1175); if(S.patBannerText.setWordWrapWidth)S.patBannerText.setWordWrapWidth(560); }
+   if(S.patMascot){ S.patMascot.setPosition(105,1252); S.patMascot.setDisplaySize(S.patMascot.width*160/S.patMascot.height,160); }
   }
   // sequence slots: reposition + redraw existing slot containers at the size for this orientation
   if(S.patSlots&&S.patSlots.length){
    const n=S.patSlots.length, slot=S.patSlotSize(n), gap=P?10:12, totalW=n*slot+(n-1)*gap, x0=CX-totalW/2+slot/2;
    S.patSlots.forEach((sl,i)=>{
     sl.c.setPosition(x0+i*(slot+gap),S.patSeqY());
-    const g=sl.g; g.clear();
-    g.fillStyle(0x000000,1); g.fillRect(-slot/2+4,-slot/2+4,slot,slot);
-    g.fillStyle(sl.isQ?0xfacc15:0xffffff,1); g.fillRect(-slot/2,-slot/2,slot,slot);
-    g.lineStyle(4,0x000000,1); g.strokeRect(-slot/2,-slot/2,slot,slot);
+    S.drawSlotGfx(sl,slot);
     sl.t.setFontSize(Math.round(slot*0.55));
    });
   }
@@ -449,12 +579,10 @@ class LabScene extends Phaser.Scene{
    const isQ=i===r.show, cx=x0+i*(slot+gap);
    const c=S.add.container(cx,S.patSeqY());
    const g=S.add.graphics();
-   g.fillStyle(0x000000,1); g.fillRect(-slot/2+4,-slot/2+4,slot,slot);
-   g.fillStyle(isQ?0xfacc15:0xffffff,1); g.fillRect(-slot/2,-slot/2,slot,slot);
-   g.lineStyle(4,0x000000,1); g.strokeRect(-slot/2,-slot/2,slot,slot);
-   c.add(g);
-   const tt=T(S,0,0,isQ?"?":r.unit[i%r.unit.length],Math.round(slot*0.55),"#0f172a"); c.add(tt);
-   S.patSlots.push({c:c,g:g,t:tt,isQ:isQ});
+   const tt=T(S,0,0,isQ?"?":r.unit[i%r.unit.length],Math.round(slot*0.55),"#0f172a"); c.add(g); c.add(tt);
+   const sl={c:c,g:g,t:tt,isQ:isQ};
+   S.drawSlotGfx(sl,slot);
+   S.patSlots.push(sl);
    S.patSeq.add(c);
   }
   S.patAnswer=r.unit[r.show%r.unit.length];
@@ -462,7 +590,7 @@ class LabScene extends Phaser.Scene{
   const choices=shuffle([S.patAnswer,...pool]);
   const cs=S.patChoiceSize(), cgap=S.portrait?16:18, ctw=choices.length*cs+(choices.length-1)*cgap, cx0=S.CX()-ctw/2+cs/2;
   choices.forEach((ch,i)=>{
-   const cb=S.btn(S.patChoices,cx0+i*(cs+cgap),S.patChoiceY(),cs,cs,0xffffff,[{text:ch,size:58,color:"#0f172a"}],(btn)=>{
+   const cb=S.btn(S.patChoices,cx0+i*(cs+cgap),S.patChoiceY(),cs,cs,PALETTE[i%PALETTE.length],[{text:ch,size:58,color:"#ffffff",shadow:true}],(btn)=>{
     if(ch===S.patAnswer){ sfx("correct"); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.patRound++; S.time.delayedCall(450,()=>S.nextPattern()); }
     else { sfx("wrong"); S.patMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Good try! Look at the pattern again. 👀"); }
    });
@@ -481,55 +609,57 @@ class LabScene extends Phaser.Scene{
  /* ---------- MEMORY MATCH ---------- */
  buildMemory(){
   const S=this, P=S.screens.memory;
-  S.memBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
-  S.memInfo=S.pill(P,322,112,190,"Moves: 0");
-  S.memPairs=S.pill(P,532,112,210,"Pairs: 0 / 6");
-  S.memPanelGfx=S.panel(P,640,465,1200,570);
-  const h=T(S,640,222,"Memory Match",32,"#0f172a"); h.setShadow(2,2,"#facc15"); P.add(h); S.memTitle=h;
-  S.memSub=T(S,640,262,"Tap two cards. Find all 6 pairs!",19,"#0f172a"); P.add(S.memSub);
+  S.memBack=S.btn(P,118,196,188,52,0xfff7dd,[{text:"← Lab Menu",size:18,color:"#14213d"}],()=>S.goMenu(),4);
+  S.memInfo=S.pill(P,317,196,190,"Moves: 0");
+  S.memPairs=S.pill(P,527,196,210,"Pairs: 0 / 6");
+  S.memTitlePill=S.pill(P,757,196,230,"★ Memory Match");
+  S.memPanelGfx=S.panel(P,640,511,1216,546);
+  S.memLabel=S.label(P,640,288,640,60,"Tap two cards. Find all 6 pairs!",23);
   S.memGrid=S.add.container(0,0); P.add(S.memGrid);
   S.memResult=S.add.container(0,0); S.memResult.setVisible(false); P.add(S.memResult);
   S.memFirst=null; S.memLock=false; S.memMoves=0; S.memMatched=0;
  }
  drawCardBack(card,w,h){
   const bg=card.backGfx; if(!bg)return; bg.clear();
-  bg.fillStyle(0x000000,1); bg.fillRect(-w/2+4,-h/2+4,w,h);
+  bg.fillStyle(0x000000,0.4); bg.fillRoundedRect(-w/2+4,-h/2+5,w,h,10);
   const cell=25;
   for(let gy=0;gy<h;gy+=cell)for(let gx=0;gx<w;gx+=cell){
    const odd=((gx/cell)+(gy/cell))%2===0;
    bg.fillStyle(odd?0x2563eb:0x1e40af,1);
    bg.fillRect(-w/2+gx,-h/2+gy,Math.min(cell,w-gx),Math.min(cell,h-gy));
   }
-  bg.lineStyle(5,0x000000,1); bg.strokeRect(-w/2,-h/2,w,h);
+  bg.lineStyle(5,0x000000,1); bg.strokeRoundedRect(-w/2,-h/2,w,h,10);
  }
  memGeom(){
-  if(this.portrait)return{cols:3,cw:212,ch:168,gap:14,top:362};
-  return{cols:4,cw:190,ch:132,gap:12,top:300};
+  if(this.portrait)return{cols:3,cw:212,ch:168,gapX:14,gapY:14,top:384};
+  return{cols:4,cw:200,ch:118,gapX:14,gapY:12,top:344};
  }
  layoutMemory(){
   const S=this; if(!S.memPanelGfx)return;
   const P=S.portrait, CX=S.CX();
   if(!P){
-   S.memBack.setPosition(118,112); S.resizeBtn(S.memBack,188,52);
-   S.memInfo.setPosition(322,112); S.resizePill(S.memInfo,190);
-   S.memPairs.setPosition(532,112); S.resizePill(S.memPairs,210);
-   S.redrawPanelGfx(S.memPanelGfx,640,465,1200,570);
-   S.memTitle.setPosition(640,222); S.memSub.setPosition(640,262);
+   S.memBack.setPosition(118,196); S.resizeBtn(S.memBack,188,52); S.memBack._texts.forEach(t=>t.setFontSize(18));
+   S.memInfo.setPosition(317,196); S.resizePill(S.memInfo,190);
+   S.memPairs.setPosition(527,196); S.resizePill(S.memPairs,210);
+   S.memTitlePill.setPosition(757,196); S.resizePill(S.memTitlePill,230);
+   S.redrawPanelGfx(S.memPanelGfx,640,511,1216,546);
+   S.memLabel.setPosition(640,288); S.resizeLabel(S.memLabel,640,60);
   } else {
-   S.memBack.setPosition(102,112); S.resizeBtn(S.memBack,184,52);
-   S.memInfo.setPosition(300,112); S.resizePill(S.memInfo,190);
-   S.memPairs.setPosition(508,112); S.resizePill(S.memPairs,200);
-   S.redrawPanelGfx(S.memPanelGfx,CX,660,760,940);
-   S.memTitle.setPosition(CX,282); S.memSub.setPosition(CX,324);
+   S.memBack.setPosition(91,216); S.resizeBtn(S.memBack,150,52); S.memBack._texts.forEach(t=>t.setFontSize(15));
+   S.memInfo.setPosition(251,216); S.resizePill(S.memInfo,150);
+   S.memPairs.setPosition(421,216); S.resizePill(S.memPairs,170);
+   S.memTitlePill.setPosition(616,216); S.resizePill(S.memTitlePill,200);
+   S.redrawPanelGfx(S.memPanelGfx,CX,761,752,1006);
+   S.memLabel.setPosition(CX,318); S.resizeLabel(S.memLabel,640,68);
   }
   // Reposition the EXISTING card containers: board state (emoji, isFlipped,
   // isMatched, memFirst/memLock/moves/pairs) lives on the cards and the scene,
   // none of it is touched here, so a mid-game flip survives rotation.
   if(S.memCards&&S.memCards.length){
-   const G=S.memGeom(), totalW=G.cols*G.cw+(G.cols-1)*G.gap, x0=CX-totalW/2+G.cw/2, y0=G.top+G.ch/2;
+   const G=S.memGeom(), totalW=G.cols*G.cw+(G.cols-1)*G.gapX, x0=CX-totalW/2+G.cw/2, y0=G.top+G.ch/2;
    S.memCards.forEach((card,i)=>{
     const col=i%G.cols, row=Math.floor(i/G.cols);
-    card.setPosition(x0+col*(G.cw+G.gap), y0+row*(G.ch+G.gap));
+    card.setPosition(x0+col*(G.cw+G.gapX), y0+row*(G.ch+G.gapY));
     card._w=G.cw; card._h=G.ch;
     S.drawCardBack(card,G.cw,G.ch);
     S.drawCardFront(card,G.cw,G.ch,card.isMatched);
@@ -548,26 +678,26 @@ class LabScene extends Phaser.Scene{
   S.memInfo.pillText.setText("Moves: 0"); S.memPairs.pillText.setText("Pairs: 0 / 6");
   const deck=shuffle([...MEM_EMOJI,...MEM_EMOJI]);
   S.memGrid.removeAll(true); S.memCards=[];
-  const G=S.memGeom(), cw=G.cw, chh=G.ch, gap=G.gap, x0=S.CX()-(G.cols*cw+(G.cols-1)*gap)/2+cw/2, y0=G.top+chh/2;
+  const G=S.memGeom(), cw=G.cw, chh=G.ch, x0=S.CX()-(G.cols*cw+(G.cols-1)*G.gapX)/2+cw/2, y0=G.top+chh/2;
   deck.forEach((e,i)=>{
    const col=i%G.cols, row=Math.floor(i/G.cols);
-   const card=S.add.container(x0+col*(cw+gap), y0+row*(chh+gap));
+   const card=S.add.container(x0+col*(cw+G.gapX), y0+row*(chh+G.gapY));
    card.emoji=e; card.isMatched=false; card.isFlipped=false;
    // back face: blue checker + "?"
    const back=S.add.container(0,0);
    const bg=S.add.graphics();
-   bg.fillStyle(0x000000,1); bg.fillRect(-cw/2+4,-chh/2+4,cw,chh);
+   bg.fillStyle(0x000000,0.4); bg.fillRoundedRect(-cw/2+4,-chh/2+5,cw,chh,10);
    const cell=25;
    for(let gy=0;gy<chh;gy+=cell)for(let gx=0;gx<cw;gx+=cell){
     const odd=((gx/cell)+(gy/cell))%2===0;
     bg.fillStyle(odd?0x2563eb:0x1e40af,1);
     bg.fillRect(-cw/2+gx,-chh/2+gy,Math.min(cell,cw-gx),Math.min(cell,chh-gy));
    }
-   bg.lineStyle(5,0x000000,1); bg.strokeRect(-cw/2,-chh/2,cw,chh);
+   bg.lineStyle(5,0x000000,1); bg.strokeRoundedRect(-cw/2,-chh/2,cw,chh,10);
    card.backGfx=bg;
    const bTxt=T(S,0,0,"?",40,"#ffffff"); card.backTxt=bTxt;
    back.add(bg); back.add(bTxt);
-   // front face: white (pale yellow when matched) + emoji
+   // front face: cream (pale gold when matched) + emoji
    const front=S.add.container(0,0); front.setVisible(false);
    const fg=S.add.graphics(); card.frontGfx=fg;
    S.drawCardFront(card,cw,chh,false);
@@ -583,9 +713,9 @@ class LabScene extends Phaser.Scene{
  }
  drawCardFront(card,w,h,matched){
   const fg=card.frontGfx; fg.clear();
-  fg.fillStyle(0x000000,1); fg.fillRect(-w/2+4,-h/2+4,w,h);
-  fg.fillStyle(matched?0xfef08a:0xffffff,1); fg.fillRect(-w/2,-h/2,w,h);
-  fg.lineStyle(5,0x000000,1); fg.strokeRect(-w/2,-h/2,w,h);
+  fg.fillStyle(0x000000,0.4); fg.fillRoundedRect(-w/2+4,-h/2+5,w,h,10);
+  fg.fillStyle(matched?0xfde68a:0xfff7dd,1); fg.fillRoundedRect(-w/2,-h/2,w,h,10);
+  fg.lineStyle(5,0x000000,1); fg.strokeRoundedRect(-w/2,-h/2,w,h,10);
  }
  flipCard(card){
   const S=this;
@@ -632,13 +762,14 @@ class LabScene extends Phaser.Scene{
  /* ---------- SHADOW MATCH ---------- */
  buildShadow(){
   const S=this, P=S.screens.shadow;
-  S.shaBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
-  S.shaInfo=S.pill(P,330,112,210,"Round 1 / 6");
-  S.shaTitlePill=S.pill(P,545,112,210,"⭐ Shadow Match");
+  S.shaBack=S.btn(P,118,196,188,52,0xfff7dd,[{text:"← Lab Menu",size:18,color:"#14213d"}],()=>S.goMenu(),4);
+  S.shaInfo=S.pill(P,322,196,200,"Round 1 / 6");
+  S.shaTitlePill=S.pill(P,547,196,230,"★ Shadow Match");
   S.shaMain=S.add.container(0,0); P.add(S.shaMain);
-  S.shaPanelGfx=S.panel(S.shaMain,640,450,940,540);
-  const h=T(S,640,222,"Whose shadow is this?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.shaMain.add(h); S.shaTitle=h;
-  S.shaShadow=T(S,640,392,"🚀",150,"#ffffff");
+  S.shaPanelGfx=S.panel(S.shaMain,640,511,1216,546);
+  S.shaLabel=S.label(S.shaMain,640,292,560,64,"Whose shadow is this?",27);
+  S.shaGlow=S.add.image(640,478,"glowTex"); S.shaGlow.setDisplaySize(360,360); S.shaMain.add(S.shaGlow);
+  S.shaShadow=T(S,640,478,"🚀",150,"#ffffff");
   S.shaShadow.setTint(0x000000); S.shaShadow.setAlpha(0.88);
   S.shaMain.add(S.shaShadow);
   S.shaChoices=S.add.container(0,0); S.shaMain.add(S.shaChoices);
@@ -647,37 +778,39 @@ class LabScene extends Phaser.Scene{
  }
  shaChoiceGeom(i){
   const S=this,CX=S.CX();
-  if(!S.portrait)return{x:0,y:592,size:120}; // x filled in by row layout below
   const size=168, gap=24, col=i%2, row=Math.floor(i/2);
-  return{x:CX+(col===0?-1:1)*(size+gap)/2, y:748+row*(size+gap), size:size};
+  return{x:CX+(col===0?-1:1)*(size+gap)/2, y:830+row*(size+gap), size:size};
  }
  shaRowX(i,count){
   const S=this;
-  if(S.portrait)return S.shaChoiceGeom(i).x;
-  const os=120, ogap=16, otw=count*os+(count-1)*ogap;
+  const os=116, ogap=16, otw=count*os+(count-1)*ogap;
   return S.CX()-otw/2+os/2+i*(os+ogap);
  }
  layoutShadow(){
   const S=this; if(!S.shaPanelGfx)return;
   const P=S.portrait, CX=S.CX();
   if(!P){
-   S.shaBack.setPosition(118,112); S.resizeBtn(S.shaBack,188,52);
-   S.shaInfo.setPosition(330,112); S.resizePill(S.shaInfo,210);
-   S.shaTitlePill.setPosition(545,112); S.resizePill(S.shaTitlePill,210);
-   S.redrawPanelGfx(S.shaPanelGfx,640,450,940,540);
-   S.shaTitle.setPosition(640,222); S.shaShadow.setPosition(640,392);
+   S.shaBack.setPosition(118,196); S.resizeBtn(S.shaBack,188,52);
+   S.shaInfo.setPosition(322,196); S.resizePill(S.shaInfo,200);
+   S.shaTitlePill.setPosition(547,196); S.resizePill(S.shaTitlePill,230);
+   S.redrawPanelGfx(S.shaPanelGfx,640,511,1216,546);
+   S.shaLabel.setPosition(640,292); S.resizeLabel(S.shaLabel,560,64);
+   S.shaGlow.setPosition(640,478); S.shaGlow.setDisplaySize(360,360);
+   S.shaShadow.setPosition(640,478);
   } else {
-   S.shaBack.setPosition(102,112); S.resizeBtn(S.shaBack,184,52);
-   S.shaInfo.setPosition(302,112); S.resizePill(S.shaInfo,196);
-   S.shaTitlePill.setPosition(512,112); S.resizePill(S.shaTitlePill,196);
-   S.redrawPanelGfx(S.shaPanelGfx,CX,660,760,940);
-   S.shaTitle.setPosition(CX,282); S.shaShadow.setPosition(CX,478);
+   S.shaBack.setPosition(101,216); S.resizeBtn(S.shaBack,170,52);
+   S.shaInfo.setPosition(291,216); S.resizePill(S.shaInfo,190);
+   S.shaTitlePill.setPosition(506,216); S.resizePill(S.shaTitlePill,220);
+   S.redrawPanelGfx(S.shaPanelGfx,CX,761,752,1006);
+   S.shaLabel.setPosition(CX,322); S.resizeLabel(S.shaLabel,600,76);
+   S.shaGlow.setPosition(CX,560); S.shaGlow.setDisplaySize(400,400);
+   S.shaShadow.setPosition(CX,560);
   }
   if(S.shaChoiceBtns&&S.shaChoiceBtns.length){
    const n=S.shaChoiceBtns.length;
    S.shaChoiceBtns.forEach((b,i)=>{
     if(P){ const g=S.shaChoiceGeom(i); b.setPosition(g.x,g.y); S.resizeBtn(b,g.size,g.size); }
-    else { b.setPosition(S.shaRowX(i,n),592); S.resizeBtn(b,120,120); }
+    else { b.setPosition(S.shaRowX(i,n),648); S.resizeBtn(b,116,116); }
    });
   }
  }
@@ -699,8 +832,8 @@ class LabScene extends Phaser.Scene{
   opts.forEach((o,i)=>{
    let bx,by,os;
    if(S.portrait){ const g=S.shaChoiceGeom(i); bx=g.x; by=g.y; os=g.size; }
-   else { os=120; bx=S.shaRowX(i,opts.length); by=592; }
-   const cb=S.btn(S.shaChoices,bx,by,os,os,0xffffff,[{text:o,size:66,color:"#0f172a"}],(btn)=>{
+   else { os=116; bx=S.shaRowX(i,opts.length); by=648; }
+   const cb=S.btn(S.shaChoices,bx,by,os,os,PALETTE[i%PALETTE.length],[{text:o,size:66,color:"#ffffff",shadow:true}],(btn)=>{
     if(o===S.shaAnswer){ sfx("correct"); S.bounce(btn); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.shaRound++; S.time.delayedCall(450,()=>S.nextShadow()); }
     else { sfx("wrong"); S.shaMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Not quite — look at the shadow shape! 👤"); }
    });
@@ -722,7 +855,7 @@ new Phaser.Game({
  width:1280,
  height:800,
  parent:"game",
- backgroundColor:"#0b3b39",
+ backgroundColor:"#07211f",
  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
  scene:LabScene
 });
