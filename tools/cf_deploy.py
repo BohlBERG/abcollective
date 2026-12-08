@@ -37,6 +37,7 @@ FILES = [
     ("/word-world/scenery-tall.jpg", "/home/hatch/workspace/abcollective-site/word-world/scenery-tall.jpg", "image/jpeg"),
     ("/word-world/hero-locke.png", "/home/hatch/workspace/abcollective-site/word-world/hero-locke.png", "image/png"),
     ("/word-world/hero-lydia.png", "/home/hatch/workspace/abcollective-site/word-world/hero-lydia.png", "image/png"),
+    ("/word-world/icon-sheet.png", "/home/hatch/workspace/abcollective-site/word-world/icon-sheet.png", "image/png"),
     ("/puzzle-lab/index.html", "/home/hatch/workspace/abcollective-site/puzzle-lab/index.html", "text/html"),
     ("/puzzle-lab/lab-wide.jpg", "/home/hatch/workspace/abcollective-site/puzzle-lab/lab-wide.jpg", "image/jpeg"),
     ("/puzzle-lab/lab-tall.jpg", "/home/hatch/workspace/abcollective-site/puzzle-lab/lab-tall.jpg", "image/jpeg"),
