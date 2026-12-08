@@ -31,7 +31,7 @@ button.hdrBtn{font-size:19px;min-width:52px}
 #speakBtn:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 #7a3c00}
 .hidden{display:none!important}
 #hdrSpacer{flex:1}
-#game{flex:1 1 auto;min-height:0}
+#game{flex:1 1 auto;min-height:0;position:relative}
 #game canvas{display:block;margin:0 auto}
 </style>
 </head>
@@ -46,31 +46,11 @@ button.hdrBtn{font-size:19px;min-width:52px}
 <script src="../lib/phaser.min.js"></script>
 <script>
 "use strict";
-/* ================= PIXEL SPRITES ================= */
-/* Kid hero with red plume + red cape (like the reference), blue tunic, gold belt, sword */
-var HERO_MAP=[
-".....rr.......",
-"....rrrr......",
-"....ssssss....",
-"...ssssssss...",
-"...sffffffs...",
-"...sfkffkfs...",
-"....ffffff....",
-".....ffff.....",
-"c.bbbbbbbb..w.",
-"ccbbbbgbbb.fw.",
-"ccbbbbbbbb.fw.",
-".c.bbbbbb...w.",
-"...bb..bb.....",
-"...bb..bb.....",
-"..ddd..ddd....",
-"..ddd..ddd...."];
-var HERO_PAL={r:"#e33b3b",s:"#c8cee8",f:"#ffcf9e",k:"#141b3d",b:"#2e7ad6",g:"#ffd93b",w:"#e8ecff",d:"#5a3a1a",c:"#c1272d"};
-function drawSpriteCanvas(cv,map,pal){
-  var ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
-  for(var y=0;y<map.length;y++){var row=map[y];
-    for(var x=0;x<row.length;x++){var c=pal[row[x]];if(!c)continue;ctx.fillStyle=c;ctx.fillRect(x,y,1,1);}}
-}
+/* ================= GENERATED ART (chroma-keyed at build time from magenta sources) =================
+   hero-locke.png / hero-lydia.png: AI-rendered chibi heroes of the kids, magenta keyed out,
+   alpha-trimmed and resized before shipping. icon-*.png: painted HUD icons, same treatment.
+   All are loaded as normal Phaser images (alpha PNGs) and drawn with NEAREST filtering. */
+/* ================= STAR TEXTURE ================= */
 function starCanvas(filled){
   var cv=document.createElement("canvas");cv.width=96;cv.height=96;
   var ctx=cv.getContext("2d");
@@ -87,7 +67,7 @@ function $(id){return document.getElementById(id);}
 function rnd(n){return Math.floor(Math.random()*n);}
 function pick(a){return a[rnd(a.length)];}
 function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
-var state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null};
+var state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0};
 /* ================= SPEECH (Locke cannot read) ================= */
 var NUMWORDS=["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
 function numWord(n){return (n>=0&&n<NUMWORDS.length)?NUMWORDS[n]:String(n);}
@@ -226,45 +206,54 @@ function genLydia(){
 /* ================= PHASER GAME ================= */
 var FONT="Verdana, Geneva, Arial, sans-serif";
 var GOLD=0xf2b134,GOLD_LT="#ffd93b",GOLD_DK=0x6e4a0c;
-/* Layout (1280x800 design space) */
-var SCENE_X=20,SCENE_Y=148,SCENE_W=1240,SCENE_H=296;
-var PANEL_X=20,PANEL_Y=456,PANEL_W=1240,PANEL_H=332;
-/* stones: start pad (hero position 0) + 10 stones across the grass band.
-   Stone i (0-based) left edge = 12 + i*8.55 % of scene width (as in the original). */
-function stoneCenterX(i){return SCENE_X+SCENE_W*((12+i*8.55+3.7)/100);}
-function startPadX(){return SCENE_X+SCENE_W*((1.8+3.7)/100);}
-function stoneY(){return SCENE_Y+SCENE_H*0.80;}
-function heroX(q){return q<=0?startPadX():stoneCenterX(q-1);}
+/* Guarded stones (1-based): stone number -> enemy kind. Stone 9's slime is tinted. */
+var GUARDS={3:"slime",6:"goblin",9:"slime"};
+function computeLayout(p){
+  if(p)return {W:800,H:1280,portrait:true,
+    banner:{x:16,y:8,w:768,h:60},
+    hud:[{x:16,y:78,w:376},{x:408,y:78,w:376}],hudCheer:{x:16,y:140,w:768},hudH:54,
+    scene:{x:16,y:208,w:768,h:300},
+    panel:{x:16,y:520,w:768,h:744}};
+  return {W:1280,H:800,portrait:false,
+    banner:{x:20,y:8,w:1240,h:62},
+    hud:[{x:20,y:80,w:386},{x:422,y:80,w:386}],hudCheer:{x:824,y:80,w:436},hudH:56,
+    scene:{x:20,y:148,w:1240,h:290},
+    panel:{x:20,y:450,w:1240,h:338}};
+}
 function txt(scene,x,y,str,size,color,opts){
   var st={fontFamily:FONT,fontSize:size+"px",fontStyle:"bold",color:color||"#ffffff",
     stroke:"#000000",strokeThickness:Math.max(2,Math.round(size/9))};
   if(opts)for(var k in opts)st[k]=opts[k];
-  var t=scene.add.text(x,y,str,st);
-  return t;
+  return scene.add.text(x,y,str,st);
 }
+/* Bevelled gold-trim panel; fill may be a colour or a [top,bottom] gradient pair. */
 function drawPanel(g,x,y,w,h,fill){
   g.clear();
+  g.fillStyle(0x000000,0.35);g.fillRoundedRect(x-1,y+3,w+2,h,12);
   g.lineStyle(2,GOLD_DK,1);g.strokeRoundedRect(x-3,y-3,w+6,h+6,12);
-  g.fillStyle(fill,1);g.fillRoundedRect(x,y,w,h,10);
+  if(Array.isArray(fill))g.fillGradientStyle(fill[0],fill[0],fill[1],fill[1],1);
+  else g.fillStyle(fill,1);
+  g.fillRoundedRect(x,y,w,h,10);
   g.lineStyle(3,GOLD,1);g.strokeRoundedRect(x,y,w,h,10);
-  g.lineStyle(2,0xffe9a8,0.5);g.strokeRoundedRect(x+4,y+4,w-8,h-8,8);
+  g.lineStyle(2,0xffe9a8,0.55);g.strokeRoundedRect(x+4,y+4,w-8,h-8,8);
 }
-/* Chunky two-tone button. Container is centred on (x,y); graphics drawn around 0,0. */
 function drawBtnBg(g,w,h,style){
   g.clear();
-  var fill=style.fill,hi=style.hi,line=style.line!==undefined?style.line:GOLD;
   g.fillStyle(0x000000,0.4);g.fillRoundedRect(-w/2+3,-h/2+6,w,h,12);
-  g.fillStyle(fill,1);g.fillRoundedRect(-w/2,-h/2,w,h,12);
-  if(hi!==null&&hi!==undefined){g.fillStyle(hi,1);g.fillRoundedRect(-w/2,-h/2,w,h/2,12);g.fillRect(-w/2,0,w,2);}
-  g.lineStyle(3,line,1);g.strokeRoundedRect(-w/2,-h/2,w,h,12);
+  if(style.grad)g.fillGradientStyle(style.grad[0],style.grad[0],style.grad[1],style.grad[1],1);
+  else g.fillStyle(style.fill,1);
+  g.fillRoundedRect(-w/2,-h/2,w,h,12);
+  g.fillStyle(0xffffff,0.16);g.fillRoundedRect(-w/2+3,-h/2+3,w-6,h/2-4,9);
+  g.lineStyle(3,GOLD,1);g.strokeRoundedRect(-w/2,-h/2,w,h,12);
+  g.lineStyle(2,0xffe9a8,0.6);g.strokeRoundedRect(-w/2+4,-h/2+4,w-8,h-8,9);
   g.lineStyle(2,GOLD_DK,1);g.strokeRoundedRect(-w/2-3,-h/2-3,w+6,h+6,14);
 }
-var BTN_BLUE={fill:0x1f6fe0,hi:0x57a8ff};
-var BTN_GREEN={fill:0x2e9e4f,hi:0x57c96b};
-var BTN_RED={fill:0xd63a3a,hi:0xff8a8a};
-var BTN_CORRECT={fill:0x2e9e4f,hi:0x7be382};
-var BTN_MODE_BLUE={fill:0x173a75,hi:0x2e7ad6};
-var BTN_MODE_PURPLE={fill:0x4c1d96,hi:0x7a3fd1};
+var BTN_BLUE={grad:[0x5aa9ff,0x1850b0]};
+var BTN_GREEN={grad:[0x7be382,0x1e7a38]};
+var BTN_RED={grad:[0xff9a9a,0xa11f1f]};
+var BTN_CORRECT={grad:[0x7be382,0x1e7a38]};
+var BTN_MODE_BLUE={grad:[0x2e7ad6,0x10295c]};
+var BTN_MODE_PURPLE={grad:[0x8a4fe0,0x341060]};
 function makeButton(scene,x,y,w,h,style,onTap){
   var c=scene.add.container(x,y);
   var g=scene.add.graphics();drawBtnBg(g,w,h,style);c.add(g);
@@ -282,186 +271,333 @@ class NumberQuest extends Phaser.Scene{
   constructor(){super("NumberQuest");}
   preload(){
     this.load.image("scenery","scenery.jpg");
+    this.load.image("heroLocke","hero-locke.png");
+    this.load.image("heroLydia","hero-lydia.png");
+    this.load.image("iconChest","icon-chest.png");
+    this.load.image("iconMap","icon-map.png");
+    this.load.image("iconCat","icon-cat.png");
+    this.load.image("iconSpeaker","icon-speaker.png");
+    this.load.image("enemySlime","enemy-slime.png");
+    this.load.image("enemyGoblin","enemy-goblin.png");
   }
+  /* ---- geometry (all derived from this.L) ---- */
+  stoneFracX(i){return 0.157+i*0.0855;}
+  padX(){var s=this.L.scene;return s.x+s.w*0.055;}
+  stoneX(i){var s=this.L.scene;return s.x+s.w*this.stoneFracX(i);}
+  stoneY(){var s=this.L.scene;return s.y+s.h*0.80;}
+  stoneW(){return this.L.scene.w*0.082;}
+  stoneH(){return this.stoneW()*0.56;}
+  heroX(q){return q<=0?this.padX():this.stoneX(q-1);}
+  heroH(){return this.L.scene.h*0.44;}
+  heroFeetY(){return this.stoneY()+this.stoneH()*0.35;}
+  enemyH(){return this.L.scene.h*0.30;}
   create(){
     var self=this;
-    /* --- generated textures --- */
-    var heroCv=document.createElement("canvas");heroCv.width=14;heroCv.height=16;
-    drawSpriteCanvas(heroCv,HERO_MAP,HERO_PAL);
-    this.textures.addCanvas("hero",heroCv);
-    this.textures.get("hero").setFilter(Phaser.Textures.FilterMode.NEAREST);
-    this.textures.addCanvas("star-on",starCanvas(true));
-    this.textures.addCanvas("star-off",starCanvas(false));
-    var confColors=[0xffd93b,0xe33b3b,0x2e7ad6,0x57d95e,0xff8ac2,0xffffff];
-    this.confettiKeys=[];
-    confColors.forEach(function(col,i){
-      var g=self.make.graphics({x:0,y:0},false);
-      g.fillStyle(col,1);g.fillRect(0,0,12,12);
-      var key="confetti"+i;g.generateTexture(key,12,12);g.destroy();
-      self.confettiKeys.push(key);
+    /* one-time textures */
+    if(!this.textures.exists("star-on")){
+      this.textures.addCanvas("star-on",starCanvas(true));
+      this.textures.addCanvas("star-off",starCanvas(false));
+      var confColors=[0xffd93b,0xe33b3b,0x2e7ad6,0x57d95e,0xff8ac2,0xffffff];
+      this.confettiKeys=[];
+      confColors.forEach(function(col,i){
+        var g=self.make.graphics({x:0,y:0},false);
+        g.fillStyle(col,1);g.fillRect(0,0,12,12);
+        var key="confetti"+i;g.generateTexture(key,12,12);g.destroy();
+        self.confettiKeys.push(key);
+      });
+    }
+    ["heroLocke","heroLydia","iconChest","iconMap","iconCat","iconSpeaker","enemySlime","enemyGoblin"].forEach(function(k){
+      if(self.textures.exists(k))self.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST);
     });
-
+    this.portrait=window.innerHeight>window.innerWidth;
+    if(this.portrait)this.scale.setGameSize(800,1280);
+    this.buildAll();
+    this.setupOrientation();
+  }
+  setupOrientation(){
+    var self=this,timer=null;
+    function check(){
+      var p=window.innerHeight>window.innerWidth;
+      if(p===self.portrait)return;
+      self.portrait=p;
+      self.scale.setGameSize(p?800:1280,p?1280:800);
+      self.buildAll();
+    }
+    function deb(){if(timer)clearTimeout(timer);timer=setTimeout(check,150);}
+    window.addEventListener("resize",deb);
+    window.addEventListener("orientationchange",deb);
+    this.scale.on("resize",deb);
+  }
+  buildAll(){
+    var self=this,L;
+    this.tweens.killAll();
+    if(this._maskG){this._maskG.destroy();this._maskG=null;}
+    this.children.removeAll(true);
+    L=this.L=computeLayout(this.portrait);
+    var W=L.W;
     /* --- title banner --- */
-    var bannerG=this.add.graphics();
-    bannerG.lineStyle(2,GOLD_DK,1);bannerG.strokeRoundedRect(17,7,1246,66,10);
-    bannerG.fillStyle(0xb01a2a,1);bannerG.fillRoundedRect(20,10,1240,60,8);
-    bannerG.fillStyle(0x660c18,1);bannerG.fillRoundedRect(20,40,1240,30,8);bannerG.fillRect(20,32,1240,16);
-    bannerG.lineStyle(3,GOLD,1);bannerG.strokeRoundedRect(20,10,1240,60,8);
-    txt(this,640,40,"⚔️ NUMBER QUEST ⚔️",38,GOLD_LT,{stroke:"#9a6414",strokeThickness:5}).setOrigin(0.5);
-
+    var B=L.banner,bannerG=this.add.graphics();
+    bannerG.lineStyle(2,GOLD_DK,1);bannerG.strokeRoundedRect(B.x-3,B.y-3,B.w+6,B.h+6,10);
+    bannerG.fillGradientStyle(0xd42a3a,0xd42a3a,0x7d0f1e,0x7d0f1e,1);bannerG.fillRoundedRect(B.x,B.y,B.w,B.h,8);
+    bannerG.lineStyle(3,GOLD,1);bannerG.strokeRoundedRect(B.x,B.y,B.w,B.h,8);
+    bannerG.lineStyle(2,0xffe9a8,0.6);bannerG.strokeRoundedRect(B.x+4,B.y+4,B.w-8,B.h-8,6);
+    txt(this,W/2,B.y+B.h/2,"⚔️ NUMBER QUEST ⚔️",L.portrait?34:38,GOLD_LT,{stroke:"#9a6414",strokeThickness:5}).setOrigin(0.5);
     /* --- HUD row --- */
-    this.scoreText=this.hudBox(20,"🧰","SCORE","0 / 10",386);
-    this.questText=this.hudBox(422,"🗺️","QUEST","Pick a hero!",386);
-    this.cheerText=this.hudBox(824,"🐱","CHEER","You can do it!",436);
+    this.scoreText=this.hudBox(L.hud[0].x,L.hud[0].y,L.hud[0].w,"iconChest","SCORE");
+    this.questText=this.hudBox(L.hud[1].x,L.hud[1].y,L.hud[1].w,"iconMap","QUEST");
+    this.cheerText=this.hudBox(L.hudCheer.x,L.hudCheer.y,L.hudCheer.w,"iconCat","CHEER");
     this.cheerText.setColor(GOLD_LT);
-
     /* --- scene band --- */
-    var img=this.add.image(SCENE_X+SCENE_W/2,SCENE_Y+SCENE_H/2,"scenery");
-    var coverScale=Math.max(SCENE_W/img.width,SCENE_H/img.height);
-    img.setScale(coverScale);
+    var S=L.scene;
+    var img=this.add.image(S.x+S.w/2,S.y+S.h/2,"scenery");
+    img.setScale(Math.max(S.w/img.width,S.h/img.height));
     var maskG=this.make.graphics({x:0,y:0},false);
-    maskG.fillStyle(0xffffff,1);maskG.fillRect(SCENE_X,SCENE_Y,SCENE_W,SCENE_H);
-    img.setMask(maskG.createGeometryMask());
+    maskG.fillStyle(0xffffff,1);maskG.fillRect(S.x,S.y,S.w,S.h);
+    img.setMask(maskG.createGeometryMask());this._maskG=maskG;
     var frameG=this.add.graphics();
-    frameG.lineStyle(2,GOLD_DK,1);frameG.strokeRoundedRect(SCENE_X-5,SCENE_Y-5,SCENE_W+10,SCENE_H+10,12);
-    frameG.lineStyle(4,GOLD,1);frameG.strokeRoundedRect(SCENE_X,SCENE_Y,SCENE_W,SCENE_H,10);
-    frameG.lineStyle(2,0xffe9a8,0.8);frameG.strokeRoundedRect(SCENE_X+5,SCENE_Y+5,SCENE_W-10,SCENE_H-10,8);
-    /* stones + start pad */
-    this.stoneGlow=this.add.graphics();
+    frameG.lineStyle(2,GOLD_DK,1);frameG.strokeRoundedRect(S.x-5,S.y-5,S.w+10,S.h+10,12);
+    frameG.lineStyle(4,GOLD,1);frameG.strokeRoundedRect(S.x,S.y,S.w,S.h,10);
+    frameG.lineStyle(2,0xffe9a8,0.8);frameG.strokeRoundedRect(S.x+5,S.y+5,S.w-10,S.h-10,8);
+    /* stones, glow, enemies, hero */
+    this.stoneGlow=this.add.graphics().setDepth(3);
     this.tweens.add({targets:this.stoneGlow,alpha:0.35,duration:650,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
-    this.stonesG=this.add.graphics();
+    this.stonesG=this.add.graphics().setDepth(2);
     this.stoneNumTexts=[];
     for(var i=0;i<10;i++){
-      var st=txt(this,stoneCenterX(i),stoneY(),"",17,"#4a4a66",{stroke:"#ffffff",strokeThickness:2});
-      st.setOrigin(0.5);this.stoneNumTexts.push(st);
+      var st=txt(this,this.stoneX(i),this.stoneY(),"",Math.max(13,Math.round(this.stoneW()*0.17)),"#4a3608",
+        {stroke:"#f7e3a1",strokeThickness:2,shadow:{offsetX:0,offsetY:1,color:"#ffe9a8",fill:true}});
+      st.setOrigin(0.5);st.setDepth(3);this.stoneNumTexts.push(st);
     }
-    /* hero */
-    this.hero=this.add.image(heroX(0),stoneY()+16,"hero").setOrigin(0.5,1);
-    this.hero.setDisplaySize(64,74);
-
-    /* --- screens (containers inside the question panel area) --- */
+    this.buildEnemies();
+    this.hero=this.add.image(this.heroX(state.q),this.heroFeetY(),state.mode==="lydia"?"heroLydia":"heroLocke").setOrigin(0.5,1).setDepth(5);
+    this.hero.setDisplaySize(this.heroH()*(this.hero.width/this.hero.height),this.heroH());
+    /* --- screens --- */
     this.modeScreen=this.add.container(0,0);
     this.gameScreen=this.add.container(0,0);
     this.endScreen=this.add.container(0,0);
     this.buildModeScreen();
     this.buildEndScreen();
-    this.gameScreen.setVisible(false);
-    this.endScreen.setVisible(false);
-    this.currentScreen=this.modeScreen;
-    this.qDyn=null;
-    this.answerBtns=[];
+    if(state.screenName==="end")this.populateEnd();
+    this.qDyn=null;this.answerBtns=[];
+    if(state.screenName==="game"&&state.currentQ)this.renderQuestion(state.currentQ,{speak:false});
+    this.applyScreenVisibility();
     this.updateHUD();this.updatePath();
   }
-  hudBox(x,icon,label,value,w){
-    var g=this.add.graphics();drawPanel(g,x,82,w,54,0x173a75);
-    txt(this,x+16,109,icon,26,"#ffffff",{strokeThickness:0}).setOrigin(0,0.5);
-    txt(this,x+56,96,label,11,"#bfe0ff",{strokeThickness:0});
-    var v=txt(this,x+56,120,value,19,"#ffffff");
-    v.setOrigin(0,0.5);
+  applyScreenVisibility(){
+    this.modeScreen.setVisible(state.screenName==="mode");
+    this.gameScreen.setVisible(state.screenName==="game");
+    this.endScreen.setVisible(state.screenName==="end");
+  }
+  showScreen(name){
+    state.screenName=name;
+    var target=name==="mode"?this.modeScreen:(name==="game"?this.gameScreen:this.endScreen);
+    this.applyScreenVisibility();
+    target.setAlpha(0);target.y=14;
+    this.tweens.add({targets:target,alpha:1,y:0,duration:200,ease:"Quad.easeOut"});
+  }
+  hudBox(x,y,w,iconKey,label){
+    var L=this.L,g=this.add.graphics();drawPanel(g,x,y,w,L.hudH,[0x2a4d9e,0x12295e]);
+    var cy=y+L.hudH/2;
+    var icon=this.add.image(x+32,cy,iconKey);icon.setDisplaySize(44,44);
+    txt(this,x+62,cy-13,label,11,"#bfe0ff",{strokeThickness:0});
+    var v=txt(this,x+62,cy+12,"",18,"#ffffff");v.setOrigin(0,0.5);
     return v;
   }
   panelBase(container){
-    var g=this.add.graphics();drawPanel(g,PANEL_X,PANEL_Y,PANEL_W,PANEL_H,0x1a123f);
+    var P=this.L.panel,g=this.add.graphics();
+    drawPanel(g,P.x,P.y,P.w,P.h,[0x2a1a63,0x150e3d]);
     container.add(g);
   }
-  showScreen(target){
-    var prev=this.currentScreen;
-    if(prev===target)return;
-    this.currentScreen=target;
-    target.setVisible(true);target.setAlpha(0);target.y=16;
-    this.tweens.add({targets:target,alpha:1,y:0,duration:220,ease:"Quad.easeOut"});
-    if(prev){
-      this.tweens.add({targets:prev,alpha:0,duration:160,onComplete:function(){prev.setVisible(false);prev.setAlpha(1);}});
+  /* ---------- stones & enemies ---------- */
+  drawOneStone(g,x,y,w,h,done){
+    var rim=done?0x8a5a08:0x4c4c66, mid=done?0xd99a1f:0x76768e, top=done?0xf2b134:0xa8a8c0, hi=done?0xffe97a:0xd9d9ea;
+    g.fillStyle(0x000000,0.30);g.fillEllipse(x,y+h*0.14,w,h);
+    g.fillStyle(rim,1);g.fillEllipse(x,y,w,h);
+    g.fillStyle(mid,1);g.fillEllipse(x,y-h*0.06,w*0.92,h*0.86);
+    g.fillStyle(top,1);g.fillEllipse(x,y-h*0.12,w*0.80,h*0.68);
+    g.fillStyle(hi,1);g.fillEllipse(x-w*0.10,y-h*0.22,w*0.42,h*0.30);
+    /* cracks (deterministic per stone) */
+    g.lineStyle(2,rim,0.75);
+    var seed=Math.round(x*7+y)%5;
+    g.lineBetween(x-w*0.22+seed*3,y+h*0.02,x-w*0.10+seed*2,y+h*0.16);
+    g.lineBetween(x+w*0.16-seed*2,y-h*0.05,x+w*0.27-seed*3,y+h*0.10);
+    g.lineBetween(x+w*0.02,y+h*0.10,x+w*0.10,y+h*0.22);
+  }
+  drawStones(){
+    var g=this.stonesG;g.clear();
+    var px=this.padX(),py=this.stoneY(),pw=this.stoneW()*1.05,ph=this.stoneH()*1.05;
+    g.fillStyle(0x000000,0.3);g.fillEllipse(px,py+ph*0.14,pw,ph);
+    g.fillStyle(0xa86f0a,1);g.fillEllipse(px,py,pw,ph);
+    g.fillStyle(0xffd93b,1);g.fillEllipse(px,py-ph*0.06,pw*0.93,ph*0.86);
+    g.fillStyle(0xfff3b0,1);g.fillEllipse(px,py-ph*0.16,pw*0.6,ph*0.5);
+    for(var i=0;i<10;i++)this.drawOneStone(g,this.stoneX(i),this.stoneY(),this.stoneW(),this.stoneH(),i<state.q);
+    var gl=this.stoneGlow;gl.clear();
+    if(state.q<10){
+      var nx=this.stoneX(state.q),ny=this.stoneY();
+      gl.lineStyle(4,0xffffff,0.95);gl.strokeEllipse(nx,ny,this.stoneW()*1.08,this.stoneH()*1.12);
+      gl.lineStyle(3,GOLD,0.9);gl.strokeEllipse(nx,ny,this.stoneW()*1.18,this.stoneH()*1.24);
+    }
+    for(var j=0;j<10;j++)this.stoneNumTexts[j].setText(state.mode==="lydia"?String(j+1):"");
+  }
+  buildEnemies(){
+    var self=this;this.enemies={};
+    for(var sn in GUARDS){
+      var n=+sn;if(n<=state.q)continue;
+      var key=GUARDS[n]==="goblin"?"enemyGoblin":"enemySlime";
+      var img=this.add.image(this.stoneX(n-1),this.stoneY()+this.stoneH()*0.35,key).setOrigin(0.5,1).setDepth(4);
+      var eh=this.enemyH();img.setDisplaySize(eh*(img.width/img.height),eh);
+      if(n===9)img.setTint(0x8a7dff);
+      img._baseY=img.y;
+      this.tweens.add({targets:img,y:img.y-5,duration:750+((n*137)%300),yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+      if(GUARDS[n]==="slime")this.tweens.add({targets:img,scaleY:img.scaleY*0.94,duration:620,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+      this.enemies[n]=img;
+    }
+  }
+  enemyTaunt(stoneNum){
+    var img=this.enemies&&this.enemies[stoneNum];if(!img)return;
+    this.tweens.add({targets:img,y:img._baseY-16,duration:130,yoyo:true,repeat:3,ease:"Quad.easeOut"});
+  }
+  defeatEnemy(stoneNum,done){
+    var self=this,img=this.enemies&&this.enemies[stoneNum];
+    if(!img){if(done)done();return;}
+    delete this.enemies[stoneNum];
+    this.tweens.killTweensOf(img);
+    img.y=img._baseY;
+    img.setTintFill(0xffffff);
+    this.time.delayedCall(100,function(){if(img.active)img.setTintFill(0xff4444);});
+    this.time.delayedCall(210,function(){
+      if(!img.active)return;
+      img.clearTint();
+      for(var i=0;i<8;i++){
+        var st=self.add.image(img.x,img.y-img.displayHeight/2,"star-on").setDisplaySize(26,26).setDepth(8);
+        (function(s){
+          self.tweens.add({targets:s,x:img.x+(Math.random()*150-75),y:img.y-img.displayHeight/2+(Math.random()*120-70),
+            alpha:0,scaleX:0.3,scaleY:0.3,duration:550,ease:"Quad.easeOut",onComplete:function(){s.destroy();}});
+        })(st);
+      }
+      self.tweens.add({targets:img,scaleX:img.scaleX*1.3,scaleY:img.scaleY*0.5,alpha:0,duration:230,ease:"Quad.easeIn",onComplete:function(){img.destroy();}});
+    });
+    if(done)setTimeout(done,540);
+  }
+  attackAnim(done){
+    var self=this,target=state.q+1,img=this.enemies&&this.enemies[target];
+    if(!img){done();return;}
+    if(state.mode==="lydia"){
+      /* arrow projectile */
+      var g=this.add.graphics().setDepth(9);
+      var x0=this.hero.x+this.hero.displayWidth*0.3,y0=this.hero.y-this.heroH()*0.55;
+      var x1=img.x-img.displayWidth*0.2,y1=img.y-img.displayHeight*0.5;
+      var ang=Math.atan2(y1-y0,x1-x0),prog={t:0};
+      function drawArrow(){
+        var x=x0+(x1-x0)*prog.t,y=y0+(y1-y0)*prog.t;
+        g.clear();g.lineStyle(5,0xd9a45b,1);
+        g.lineBetween(x-Math.cos(ang)*30,y-Math.sin(ang)*30,x,y);
+        g.fillStyle(0xe8ecff,1);
+        g.fillTriangle(x,y,x-Math.cos(ang-0.42)*15,y-Math.sin(ang-0.42)*15,x-Math.cos(ang+0.42)*15,y-Math.sin(ang+0.42)*15);
+      }
+      drawArrow();
+      this.tweens.add({targets:prog,t:1,duration:300,ease:"Quad.easeIn",onUpdate:drawArrow,
+        onComplete:function(){g.destroy();done();}});
+    }else{
+      /* Locke lunge + slash arc */
+      var hx=this.hero.x,ex=img.x;
+      var slash=this.add.graphics().setDepth(9);
+      var sx=img.x-img.displayWidth*0.3,sy=img.y-img.displayHeight*0.55,r=img.displayHeight*0.62;
+      slash.lineStyle(6,0xffffff,0.95);
+      slash.beginPath();slash.arc(sx,sy,r,-0.4,1.5,false);slash.strokePath();
+      slash.lineStyle(3,0xffe9a8,0.9);
+      slash.beginPath();slash.arc(sx,sy,r*0.7,-0.2,1.4,false);slash.strokePath();
+      slash.setAlpha(0);
+      this.tweens.add({targets:this.hero,x:Math.min(hx+72,ex-this.hero.displayWidth*0.55),duration:150,yoyo:true,hold:70,ease:"Quad.easeOut",
+        onComplete:function(){self.hero.x=hx;}});
+      this.tweens.add({targets:slash,alpha:1,duration:90,delay:120,yoyo:true,hold:110,onComplete:function(){slash.destroy();}});
+      setTimeout(done,470);
     }
   }
   /* ---------- mode select ---------- */
   buildModeScreen(){
-    var self=this,c=this.modeScreen;
+    var self=this,c=this.modeScreen,P=this.L.panel,W=this.L.W;
     this.panelBase(c);
-    var h=txt(this,640,486,"Choose Your Hero!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
-    var p=txt(this,640,524,"A brave knight must cross 10 stepping stones to reach the castle. Every correct answer moves you one stone closer. Answer carefully — fewer mistakes means more stars! ⭐",17,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1140}});
+    var h=txt(this,W/2,P.y+30,"Choose Your Hero!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
+    var p=txt(this,W/2,P.y+72,"A brave knight must cross 10 stepping stones to reach the castle. Every correct answer moves you one stone closer. Answer carefully — fewer mistakes means more stars! ⭐",17,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:P.w-120}});
     p.setOrigin(0.5,0);c.add(p);
-    /* Locke button */
-    var lb=makeButton(this,330,672,580,168,BTN_MODE_BLUE,function(){self.startGame("locke");});
-    c.add(lb.container);
-    var fox=txt(this,0,0,"🦊",54,"#ffffff",{strokeThickness:0});fox.setOrigin(0.5);fox.setPosition(-238,0);lb.container.add(fox);
-    var badgeG=this.add.graphics();
-    badgeG.fillStyle(0xffd93b,1);badgeG.fillCircle(-168,0,29);
-    badgeG.lineStyle(3,0xffffff,1);badgeG.strokeCircle(-168,0,29);
-    lb.container.add(badgeG);
-    var badgeT=txt(this,0,0,"5",34,"#7a3c00",{strokeThickness:0});badgeT.setOrigin(0.5);badgeT.setPosition(-168,0);lb.container.add(badgeT);
-    var lt=txt(this,0,0,"Locke — Age 5",25,"#ffffff");lt.setOrigin(0,0);lt.setPosition(-118,-66);lb.container.add(lt);
-    var ls=txt(this,0,0,"Listening games — counting pictures, hearing numbers, and spotting which side has more. No reading needed: every question is spoken aloud!",15,"#ffffff",{strokeThickness:2,wordWrap:{width:392}});
-    ls.setOrigin(0,0);ls.setPosition(-118,-28);lb.container.add(ls);
-    /* Lydia button */
-    var yb=makeButton(this,950,672,580,168,BTN_MODE_PURPLE,function(){self.startGame("lydia");});
-    c.add(yb.container);
-    var owl=txt(this,0,0,"🦉",54,"#ffffff",{strokeThickness:0});owl.setOrigin(0.5);owl.setPosition(-238,0);yb.container.add(owl);
-    var yt=txt(this,0,0,"Lydia — Age 8",25,"#ffffff");yt.setOrigin(0,0);yt.setPosition(-168,-66);yb.container.add(yt);
-    var ys=txt(this,0,0,"Bigger adding & taking away up to 100, times tables, sharing (division), mystery numbers and two-step quests!",15,"#ffffff",{strokeThickness:2,wordWrap:{width:440}});
-    ys.setOrigin(0,0);ys.setPosition(-168,-28);yb.container.add(ys);
+    var btns;
+    if(this.L.portrait){
+      btns=[{mode:"locke",cx:W/2,cy:P.y+330,w:P.w-90,h:180},
+            {mode:"lydia",cx:W/2,cy:P.y+545,w:P.w-90,h:180}];
+    }else{
+      btns=[{mode:"locke",cx:P.x+P.w*0.27,cy:P.y+P.h*0.68,w:560,h:160},
+            {mode:"lydia",cx:P.x+P.w*0.73,cy:P.y+P.h*0.68,w:560,h:160}];
+    }
+    btns.forEach(function(cfg){
+      var isL=cfg.mode==="locke";
+      var b=makeButton(self,cfg.cx,cfg.cy,cfg.w,cfg.h,isL?BTN_MODE_BLUE:BTN_MODE_PURPLE,function(){self.startGame(cfg.mode);});
+      c.add(b.container);
+      var hero=self.add.image(-cfg.w/2+66,6,isL?"heroLocke":"heroLydia").setOrigin(0.5,0.55);
+      hero.setDisplaySize(132*(hero.width/hero.height),132);b.container.add(hero);
+      var tx=-cfg.w/2+138;
+      var t=txt(self,0,0,isL?"Locke — Age 5":"Lydia — Age 8",25,"#ffffff");t.setOrigin(0,0);t.setPosition(tx,-64);b.container.add(t);
+      var d=txt(self,0,0,isL?"Listening games — counting pictures, hearing numbers, and spotting which side has more. No reading needed: every question is spoken aloud!":"Bigger adding & taking away up to 100, times tables, sharing (division), mystery numbers and two-step quests!",15,"#ffffff",{strokeThickness:2,wordWrap:{width:cfg.w-170}});
+      d.setOrigin(0,0);d.setPosition(tx,-26);b.container.add(d);
+      var badgeG=self.add.graphics();
+      badgeG.fillStyle(0xffd93b,1);badgeG.fillCircle(cfg.w/2-34,-cfg.h/2+34,27);
+      badgeG.lineStyle(3,0xffffff,1);badgeG.strokeCircle(cfg.w/2-34,-cfg.h/2+34,27);
+      b.container.add(badgeG);
+      var bt=txt(self,0,0,isL?"5":"8",30,"#7a3c00",{strokeThickness:0});bt.setOrigin(0.5);bt.setPosition(cfg.w/2-34,-cfg.h/2+34);b.container.add(bt);
+    });
   }
   /* ---------- end screen ---------- */
   buildEndScreen(){
-    var self=this,c=this.endScreen;
+    var self=this,c=this.endScreen,P=this.L.panel,W=this.L.W;
     this.panelBase(c);
-    var h=txt(this,640,484,"🏰 You Reached the Castle!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
+    var h=txt(this,W/2,P.y+28,"🏰 You Reached the Castle!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
     this.endStars=[];
     for(var i=0;i<3;i++){
-      var s=this.add.image(640+(i-1)*96,574,"star-off");s.setDisplaySize(76,76);c.add(s);this.endStars.push(s);
+      var s=this.add.image(W/2+(i-1)*100,P.y+118,"star-off");s.setDisplaySize(80,80);c.add(s);this.endStars.push(s);
     }
-    this.endText=txt(this,640,626,"",18,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1100}});
+    this.endText=txt(this,W/2,P.y+172,"",18,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:P.w-140}});
     this.endText.setOrigin(0.5,0);c.add(this.endText);
-    var again=makeButton(this,478,724,300,58,BTN_GREEN,function(){sfx("click");self.startGame(state.mode||"locke");});
-    c.add(again.container);
-    var at=txt(this,0,0,"▶ Play Again",20,"#ffffff");at.setOrigin(0.5);again.container.add(at);
-    var change=makeButton(this,802,724,300,58,BTN_BLUE,function(){
-      sfx("click");cancelSpeech();
-      state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null};
-      $("speakBtn").classList.add("hidden");
-      self.showScreen(self.modeScreen);
-      self.updateHUD();self.updatePath();
+    var cfgs;
+    if(this.L.portrait){
+      cfgs=[{x:W/2,y:P.y+P.h-196,w:430,h:70,label:"▶ Play Again",style:BTN_GREEN,fn:function(){sfx("click");self.startGame(state.mode||"locke");}},
+            {x:W/2,y:P.y+P.h-106,w:430,h:70,label:"Change Hero",style:BTN_BLUE,fn:function(){self.changeHero();}}];
+    }else{
+      cfgs=[{x:W/2-168,y:P.y+P.h-58,w:310,h:58,label:"▶ Play Again",style:BTN_GREEN,fn:function(){sfx("click");self.startGame(state.mode||"locke");}},
+            {x:W/2+168,y:P.y+P.h-58,w:310,h:58,label:"Change Hero",style:BTN_BLUE,fn:function(){self.changeHero();}}];
+    }
+    cfgs.forEach(function(cfg){
+      var b=makeButton(self,cfg.x,cfg.y,cfg.w,cfg.h,cfg.style,cfg.fn);c.add(b.container);
+      var t=txt(self,0,0,cfg.label,20,"#ffffff");t.setOrigin(0.5);b.container.add(t);
     });
-    c.add(change.container);
-    var ct=txt(this,0,0,"Change Hero",20,"#ffffff");ct.setOrigin(0.5);change.container.add(ct);
+  }
+  changeHero(){
+    sfx("click");cancelSpeech();
+    state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null,currentQ:null,feedback:null,cheerMsg:"You can do it!",screenName:"mode",endStars:0};
+    $("speakBtn").classList.add("hidden");
+    this.hero.setTexture("heroLocke");
+    this.showScreen("mode");
+    this.updateHUD();this.updatePath();
+  }
+  populateEnd(){
+    var stars=state.endStars;
+    for(var i=0;i<3;i++)this.endStars[i].setTexture(i<stars?"star-on":"star-off");
+    this.endText.setText("You scored "+state.score+" out of 10 and made "+state.mistakes+" mistake"+(state.mistakes===1?"":"s")+".\n"+
+      (stars===3?"⭐⭐⭐ PERFECT QUEST! Not a single mistake — amazing!":stars===2?"⭐⭐ Great questing, hero! Almost perfect!":"⭐ You made it to the castle! Play again and hunt for more stars!"));
   }
   /* ---------- HUD / path ---------- */
   updateHUD(){
     this.scoreText.setText(state.score+" / 10");
     this.questText.setText(state.mode?("Stone "+Math.min(state.q+1,10)+" of 10"):"Pick a hero!");
-  }
-  drawStones(){
-    var g=this.stonesG;g.clear();
-    /* start pad */
-    var px=startPadX(),py=stoneY();
-    g.fillStyle(0xa86f0a,1);g.fillEllipse(px,py,96,54);
-    g.fillStyle(0xffd93b,1);g.fillEllipse(px,py-2,90,48);
-    g.fillStyle(0xfff3b0,1);g.fillEllipse(px,py-7,58,28);
-    for(var i=0;i<10;i++){
-      var x=stoneCenterX(i),y=stoneY(),done=i<state.q;
-      g.fillStyle(0x000000,0.3);g.fillEllipse(x,y+4,96,52);
-      if(done){g.fillStyle(0x8a5a08,1);g.fillEllipse(x,y,94,52);g.fillStyle(0xf2b134,1);g.fillEllipse(x,y-2,88,46);g.fillStyle(0xffe97a,1);g.fillEllipse(x,y-7,56,26);}
-      else{g.fillStyle(0x5d5d78,1);g.fillEllipse(x,y,94,52);g.fillStyle(0xb9b9cf,1);g.fillEllipse(x,y-2,88,46);g.fillStyle(0xececf4,1);g.fillEllipse(x,y-7,56,26);}
-    }
-    /* glow on the next stone */
-    var gl=this.stoneGlow;gl.clear();
-    if(state.q<10){
-      var nx=stoneCenterX(state.q),ny=stoneY();
-      gl.lineStyle(4,0xffffff,0.95);gl.strokeEllipse(nx,ny,102,58);
-      gl.lineStyle(3,GOLD,0.9);gl.strokeEllipse(nx,ny,110,64);
-    }
-    for(var j=0;j<10;j++){
-      this.stoneNumTexts[j].setText(state.mode==="lydia"?String(j+1):"");
-    }
+    this.cheerText.setText(state.cheerMsg);
   }
   updatePath(){
     this.drawStones();
-    this.hero.x=heroX(state.q);
-    this.hero.y=stoneY()+16;
+    this.hero.x=this.heroX(state.q);
+    this.hero.y=this.heroFeetY();
   }
   moveHero(){
     var self=this;
-    var targetX=heroX(state.q),baseY=stoneY()+16;
+    var targetX=this.heroX(state.q),baseY=this.heroFeetY();
     this.hero.y=baseY;
     this.tweens.add({targets:this.hero,x:targetX,duration:650,ease:"Linear"});
     this.tweens.add({targets:this.hero,y:baseY-52,duration:325,ease:"Quad.easeOut",yoyo:true,hold:0,
@@ -472,59 +608,95 @@ class NumberQuest extends Phaser.Scene{
   startGame(mode){
     initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");
     cancelSpeech();
-    state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA)};
+    state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA),currentQ:null,feedback:null,cheerMsg:(mode==="locke"?"Go, Locke!":"Go, Lydia!"),screenName:"game",endStars:0};
     $("speakBtn").classList.toggle("hidden",mode!=="locke");
-    this.cheerText.setText(mode==="locke"?"Go, Locke! 🦊":"Go, Lydia! 🦉");
+    this.hero.setTexture(mode==="lydia"?"heroLydia":"heroLocke");
+    this.hero.setDisplaySize(this.heroH()*(this.hero.width/this.hero.height),this.heroH());
+    /* enemies for the new run must appear even though buildAll ran earlier */
+    this.buildEnemies();
     if(mode==="locke"){state.justWelcomed=true;speak("Locke mode! Let's play!");}
-    this.showScreen(this.gameScreen);
+    this.showScreen("game");
     this.updateHUD();this.updatePath();this.nextQuestion();
   }
   nextQuestion(){
-    var self=this;
     cancelSpeech();
     if(state.q>=10){this.endGame();return;}
-    state.attempts=0;state.locked=false;
+    state.attempts=0;state.locked=false;state.feedback=null;
     var qu=state.mode==="locke"?genLocke():genLydia();
     state.answer=qu.answer;
-    state.prompt=qu.spoken||"";
-    /* rebuild the dynamic question area */
+    state.currentQ=qu;
+    /* guarded-stone battle framing */
+    var target=state.q+1;
+    state.guardName=GUARDS[target]?GUARDS[target]:null;
+    if(state.mode==="locke"&&state.guardName){
+      state.prompt="A "+state.guardName+" is blocking the path! Answer to defeat it! "+(qu.spoken||"");
+    }else{
+      state.prompt=qu.spoken||"";
+    }
+    this.renderQuestion(qu,{speak:true});
+    this.updateHUD();this.drawStones();
+  }
+  renderQuestion(qu,opts){
+    var self=this,L=this.L,P=L.panel,W=L.W;
+    opts=opts||{};
     if(this.qDyn)this.qDyn.destroy();
     var c=this.add.container(0,0);this.gameScreen.add(c);this.qDyn=c;
-    var bg=this.add.graphics();drawPanel(bg,PANEL_X,PANEL_Y,PANEL_W,PANEL_H,0x1a123f);c.add(bg);
+    var bg=this.add.graphics();drawPanel(bg,P.x,P.y,P.w,P.h,[0x2a1a63,0x150e3d]);c.add(bg);
     /* progress pill */
+    var pillW=Math.min(520,P.w*0.62);
     var pg=this.add.graphics();
-    pg.fillStyle(0x171038,1);pg.fillRoundedRect(430,466,420,32,16);
-    pg.lineStyle(2,GOLD,1);pg.strokeRoundedRect(430,466,420,32,16);
+    pg.fillStyle(0x171038,1);pg.fillRoundedRect(W/2-pillW/2,P.y+14,pillW,32,16);
+    pg.lineStyle(2,GOLD,1);pg.strokeRoundedRect(W/2-pillW/2,P.y+14,pillW,32,16);
     c.add(pg);
-    this.progressText=txt(this,640,482,"⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜",14,"#ffffff",{strokeThickness:2});
+    this.progressText=txt(this,W/2,P.y+30,"⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜",14,"#ffffff",{strokeThickness:2});
     this.progressText.setOrigin(0.5);c.add(this.progressText);
-    /* question text */
-    var qt=txt(this,640,530,qu.text,38,"#ffffff",{strokeThickness:4});qt.setOrigin(0.5);c.add(qt);
-    /* visuals */
+    /* battle banner (Lydia reads; Locke hears his lead-in instead) */
+    var qShift=0;
+    if(state.guardName&&state.mode==="lydia"){
+      var bb=txt(this,W/2,P.y+62,"⚔️ Enemy ahead — answer to defeat it! ⚔️",20,"#ff9d9d",{strokeThickness:3});
+      bb.setOrigin(0.5);c.add(bb);qShift=18;
+    }
+    /* question text — for Locke's "hear" round the speaker emoji is replaced by the painted icon below */
+    var qStr=qu.text;
+    if(qu.choiceKind==="dots")qStr="?";
+    var qt=txt(this,W/2,P.y+P.h*0.20+qShift,qStr,38,"#ffffff",{strokeThickness:4});qt.setOrigin(0.5);c.add(qt);
+    /* visual inset */
     if(qu.visual){
+      var vx=P.x+40,vy=P.y+P.h*0.27,vw=P.w-80,vh=P.h*0.17,vcy=vy+vh/2;
       var vg=this.add.graphics();
-      vg.fillStyle(0x0a0828,0.55);vg.fillRoundedRect(70,556,1140,64,8);
-      vg.lineStyle(2,GOLD,0.65);vg.strokeRoundedRect(70,556,1140,64,8);
+      vg.fillStyle(0x0d0a2e,1);vg.fillRoundedRect(vx,vy,vw,vh,10);
+      vg.lineStyle(2,GOLD,0.9);vg.strokeRoundedRect(vx,vy,vw,vh,10);
+      vg.lineStyle(1,0xffe9a8,0.5);vg.strokeRoundedRect(vx+4,vy+4,vw-8,vh-8,8);
       c.add(vg);
       if(qu.visual.kind==="numberline"){
-        this.drawNumberLine(c,qu.visual);
+        this.drawNumberLine(c,qu.visual,vcy,vw);
+      }else if(qu.visual.kind==="big"){
+        var sp=this.add.image(W/2-(qu.choiceKind==="dots"?52:0),vcy,"iconSpeaker");
+        sp.setDisplaySize(vh*0.78*(sp.width/sp.height),vh*0.78);c.add(sp);
+        if(qu.choiceKind==="dots"){
+          var qm=txt(this,W/2+58,vcy,"?",44,"#ffffff",{strokeThickness:3});qm.setOrigin(0.5);c.add(qm);
+        }
       }else{
-        var vt=txt(this,640,588,qu.visual.str,qu.visual.kind==="big"?52:30,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1100}});
+        var vt=txt(this,W/2,vcy,qu.visual.str,qu.visual.str.length>24?26:32,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:vw-40}});
         vt.setOrigin(0.5);c.add(vt);
       }
     }
-    /* feedback */
-    this.feedbackText=txt(this,640,646,"",21,"#ffffff",{strokeThickness:2});this.feedbackText.setOrigin(0.5);c.add(this.feedbackText);
+    /* feedback (restored across rotation rebuilds; battle banner is the placeholder for Lydia) */
+    this.feedbackText=txt(this,W/2,P.y+P.h*0.52,"",21,"#ffffff",{strokeThickness:2});this.feedbackText.setOrigin(0.5);c.add(this.feedbackText);
+    if(state.feedback)this.setFeedback(state.feedback.msg,state.feedback.good);
+    else if(state.guardName&&state.mode==="lydia")this.feedbackText.setText("⚔️ A "+state.guardName+" guards this stone!");
     /* answers */
     this.answerBtns=[];
     var n=qu.choices.length;
+    var aTop=P.y+P.h*0.62,aBottom=P.y+P.h-16,aH=aBottom-aTop;
     var positions=[];
-    if(qu.choiceKind==="groups"){
-      positions=[{x:330,y:716,w:580,h:104},{x:950,y:716,w:580,h:104}];
-    }else if(n===3){
-      positions=[{x:640-413,y:716,w:393,h:104},{x:640,y:716,w:393,h:104},{x:640+413,y:716,w:393,h:104}];
+    if(n===4){
+      var bw=(P.w-100-14)/2,bh=(aH-12)/2;
+      positions=[{x:P.x+50+bw/2,y:aTop+bh/2,w:bw,h:bh},{x:P.x+64+bw+bw/2,y:aTop+bh/2,w:bw,h:bh},
+                 {x:P.x+50+bw/2,y:aTop+bh+12+bh/2,w:bw,h:bh},{x:P.x+64+bw+bw/2,y:aTop+bh+12+bh/2,w:bw,h:bh}];
     }else{
-      positions=[{x:330,y:688,w:580,h:48},{x:950,y:688,w:580,h:48},{x:330,y:746,w:580,h:48},{x:950,y:746,w:580,h:48}];
+      var bh2=Math.min(120,aH),bw2=(P.w-100-(n-1)*14)/n,by=aTop+aH/2;
+      for(var i2=0;i2<n;i2++)positions.push({x:P.x+50+bw2/2+i2*(bw2+14),y:by,w:bw2,h:bh2});
     }
     qu.choices.forEach(function(val,idx){
       var pos=positions[idx];
@@ -532,21 +704,20 @@ class NumberQuest extends Phaser.Scene{
       btn.value=val;
       c.add(btn.container);
       if(qu.choiceKind==="groups"){
-        var gt=txt(self,0,0,qu.groupVisuals[idx],28,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:pos.w-30}});
+        var gt=txt(self,0,0,qu.groupVisuals[idx],pos.w<300?22:28,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:pos.w-30}});
         gt.setOrigin(0.5);btn.container.add(gt);
       }else if(qu.choiceKind==="dots"||qu.choiceKind==="after"){
-        var num=txt(self,0,0,String(val),pos.h>60?40:30,"#ffffff");num.setOrigin(0.5);num.setPosition(0,-14);btn.container.add(num);
+        var num=txt(self,0,0,String(val),pos.h>70?40:30,"#ffffff");num.setOrigin(0.5);num.setPosition(0,-14);btn.container.add(num);
         var dp=txt(self,0,0,dotsStr(val),11,"#ffe9a8",{strokeThickness:0,align:"center",wordWrap:{width:110}});
         dp.setOrigin(0.5);dp.setPosition(0,22);btn.container.add(dp);
       }else if(n===4){
-        var t4=txt(self,0,0,String(val),26,"#ffffff");t4.setOrigin(0.5);btn.container.add(t4);
+        var t4=txt(self,0,0,String(val),30,"#ffffff");t4.setOrigin(0.5);btn.container.add(t4);
       }else{
         var tn=txt(self,0,0,String(val),40,"#ffffff");tn.setOrigin(0.5);btn.container.add(tn);
       }
       self.answerBtns.push(btn);
     });
-    this.updateHUD();this.drawStones();
-    if(state.mode==="locke"&&state.prompt){
+    if(opts.speak&&state.mode==="locke"&&state.prompt){
       if(state.justWelcomed){
         state.justWelcomed=false;
         var p=state.prompt;
@@ -556,11 +727,11 @@ class NumberQuest extends Phaser.Scene{
       }
     }
   }
-  drawNumberLine(c,vis){
+  drawNumberLine(c,vis,cy,availW){
     var g=this.add.graphics();c.add(g);
-    var totalW=11*46, startX=640-totalW/2+23, cy=588;
+    var step=Math.min(46,(availW-30)/11), totalW=step*10, startX=this.L.W/2-totalW/2;
     for(var i=0;i<=10;i++){
-      var x=startX+i*46;
+      var x=startX+i*step;
       if(i===vis.answerPos){g.fillStyle(0x57d95e,1);g.fillCircle(x,cy,18);g.lineStyle(2,0xffffff,1);g.strokeCircle(x,cy,18);}
       else if(i===vis.given){g.fillStyle(0xffd93b,1);g.fillCircle(x,cy,18);g.lineStyle(2,0xb35c00,1);g.strokeCircle(x,cy,18);g.lineStyle(3,0xffffff,0.9);g.strokeCircle(x,cy,21);}
       else{g.fillStyle(0xd8d8e8,1);g.fillCircle(x,cy,18);g.lineStyle(2,0x6a6a88,1);g.strokeCircle(x,cy,18);}
@@ -570,8 +741,22 @@ class NumberQuest extends Phaser.Scene{
     }
   }
   setFeedback(msg,good){
-    this.feedbackText.setText(msg);
-    this.feedbackText.setColor(good?"#7dff8a":"#ffb3b3");
+    state.feedback={msg:msg,good:good};
+    if(this.feedbackText){this.feedbackText.setText(msg);this.feedbackText.setColor(good?"#7dff8a":"#ffb3b3");}
+  }
+  advanceStone(plainDelay){
+    var self=this,target=state.q+1;
+    if(GUARDS[target]&&this.enemies&&this.enemies[target]){
+      this.attackAnim(function(){
+        self.defeatEnemy(target,function(){
+          state.q++;self.updateHUD();self.moveHero();
+          setTimeout(function(){self.nextQuestion();},820);
+        });
+      });
+    }else{
+      state.q++;this.updateHUD();this.moveHero();
+      setTimeout(function(){self.nextQuestion();},plainDelay);
+    }
   }
   answerTap(btn,val){
     var self=this;
@@ -583,38 +768,39 @@ class NumberQuest extends Phaser.Scene{
       var msg=pick(state.cheers||CHEERS);
       this.setFeedback("✅ "+msg,true);
       if(state.mode==="locke")speak("Great job!");
-      this.cheerText.setText(msg);
+      state.cheerMsg=msg;this.cheerText.setText(msg);
       this.answerBtns.forEach(function(b){b.setEnabled(false);});
-      state.q++;this.updateHUD();this.moveHero();
-      setTimeout(function(){self.nextQuestion();},1050);
+      this.advanceStone(1050);
     }else{
       state.mistakes++;state.attempts++;sfx("wrong");
       btn.setStyle(BTN_RED);btn.setEnabled(false);
-      var sx=this.gameScreen.x;
-      this.tweens.add({targets:this.gameScreen,x:sx-9,duration:55,yoyo:true,repeat:3,onComplete:function(){self.gameScreen.x=sx;}});
+      if(state.guardName)this.enemyTaunt(state.q+1);
+      if(this.qDyn){
+        var qd=this.qDyn;
+        this.tweens.add({targets:qd,x:-9,duration:55,yoyo:true,repeat:3,onComplete:function(){qd.x=0;}});
+      }
       if(state.attempts>=2){
         state.locked=true;
         this.setFeedback("💡 The answer was "+state.answer+". On we go, hero!",false);
         if(state.mode==="locke")speak("The answer was "+numWord(state.answer)+".");
         this.answerBtns.forEach(function(b){b.setEnabled(false);if(b.value===state.answer)b.setStyle(BTN_CORRECT);});
-        state.q++;this.updateHUD();this.moveHero();
-        setTimeout(function(){self.nextQuestion();},1700);
+        this.advanceStone(1700);
       }else{
         this.setFeedback("🌈 Try again! You can do it!",false);
         if(state.mode==="locke")speak("Try again!");
-        this.progressText.setText("⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜");
+        if(this.progressText)this.progressText.setText("⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜");
       }
     }
   }
   confettiBurst(){
-    var self=this;
+    var self=this,cx=this.L.W/2;
     this.confettiKeys.forEach(function(key){
-      var emitter=self.add.particles(640,120,key,{
+      var emitter=self.add.particles(cx,120,key,{
         speed:{min:120,max:420},angle:{min:20,max:160},gravityY:320,
         lifespan:{min:1400,max:2800},scale:{min:0.7,max:1.3},rotate:{min:0,max:360},
         emitting:false
       });
-      emitter.explode(18,640,110);
+      emitter.explode(18,cx,110);
       self.time.delayedCall(3200,function(){emitter.destroy();});
     });
   }
@@ -622,12 +808,12 @@ class NumberQuest extends Phaser.Scene{
     $("speakBtn").classList.add("hidden");
     state.q=10;this.updatePath();
     var stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
-    for(var i=0;i<3;i++)this.endStars[i].setTexture(i<stars?"star-on":"star-off");
-    this.endText.setText("You scored "+state.score+" out of 10 and made "+state.mistakes+" mistake"+(state.mistakes===1?"":"s")+".\n"+
-      (stars===3?"⭐⭐⭐ PERFECT QUEST! Not a single mistake — amazing!":stars===2?"⭐⭐ Great questing, hero! Almost perfect!":"⭐ You made it to the castle! Play again and hunt for more stars!"));
+    state.endStars=stars;
+    this.populateEnd();
+    state.cheerMsg="Hooray! 🎉";
     this.questText.setText("Castle reached! 🏰");
-    this.cheerText.setText("Hooray! 🎉");
-    this.showScreen(this.endScreen);
+    this.cheerText.setText(state.cheerMsg);
+    this.showScreen("end");
     if(state.mode==="locke")speak("You did it! You reached the castle!");
     sfx("win");this.confettiBurst();
     var self=this;
