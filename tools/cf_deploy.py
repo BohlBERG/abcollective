@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Deploy to Cloudflare Pages using the modern wrangler asset protocol:
+upload-token -> check-missing -> assets/upload (base64) -> upsert-hashes -> deployment (manifest only).
+Asset hash: blake3(base64(contents) + extension) hex, first 32 chars (per wrangler source).
+"""
+import base64
+import json
+import sys
+import urllib.request
+import urllib.error
+
+import blake3
+
+sys.path.insert(0, "/opt/muse/skills/custom-connector-setup/bin")
+from dynamic_credentials import add_surrogate_to_request, read_json_response
+
+ACCOUNT = "c77ea113180f84876eda6512e043d9d0"
+PROJECT = "abcollective"
+BASE = "https://api.cloudflare.com/client/v4"
+
+FILES = [
+    ("/index.html", "/home/hatch/workspace/abcollective-site/index.html", "text/html"),
+    ("/snake/index.html", "/home/hatch/workspace/abcollective-site/snake/index.html", "text/html"),
+]
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        raise RuntimeError("redirect refused")
+
+def do(req):
+    try:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=120) as resp:
+            return resp.status, read_json_response(resp)
+    except urllib.error.HTTPError as e:
+        try:
+            payload = read_json_response(e)
+        except Exception:
+            payload = {"errors": [{"message": str(e)}]}
+        return e.code, payload
+
+def api_token_req(method, path, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    if data:
+        req.add_header("Content-Type", "application/json")
+    add_surrogate_to_request(req, "custom.cloudflare", allowed_hosts=["api.cloudflare.com"])
+    return req
+
+def jwt_req(method, path, jwt, body=None):
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(BASE + path, data=data, method=method)
+    req.add_header("Authorization", f"Bearer {jwt}")
+    if data:
+        req.add_header("Content-Type", "application/json")
+    return req
+
+# Build file entries
+entries = []  # (path, hash, base64, contentType)
+manifest = {}
+for path, local, ctype in FILES:
+    with open(local, "rb") as fh:
+        raw = fh.read()
+    b64 = base64.b64encode(raw).decode()
+    ext = path.rsplit(".", 1)[-1]
+    h = blake3.blake3()
+    h.update(b64.encode())
+    h.update(ext.encode())
+    digest = h.hexdigest()[:32]
+    entries.append((path, digest, b64, ctype))
+    manifest[path] = digest
+
+hashes = [e[1] for e in entries]
+print("manifest:", json.dumps(manifest))
+
+# 1. upload token
+status, payload = do(api_token_req("GET", f"/accounts/{ACCOUNT}/pages/projects/{PROJECT}/upload-token"))
+print("upload-token:", status)
+result = payload.get("result") or {}
+jwt = result.get("jwt") or result.get("token")
+if not jwt:
+    print(json.dumps(payload)[:1000]); sys.exit(1)
+
+# 2. check-missing
+status, payload = do(jwt_req("POST", "/pages/assets/check-missing", jwt, {"hashes": hashes}))
+print("check-missing:", status, json.dumps(payload.get("result")))
+missing = payload.get("result") or hashes
+
+# 3. upload missing
+to_upload = [e for e in entries if e[1] in missing]
+if to_upload:
+    body = [{"key": h, "value": b64, "metadata": {"contentType": ct}, "base64": True}
+            for (_p, h, b64, ct) in to_upload]
+    status, payload = do(jwt_req("POST", "/pages/assets/upload", jwt, body))
+    print("assets/upload:", status, json.dumps(payload)[:500])
+    if status >= 300:
+        sys.exit(1)
+
+# 4. upsert-hashes
+status, payload = do(jwt_req("POST", "/pages/assets/upsert-hashes", jwt, {"hashes": hashes}))
+print("upsert-hashes:", status, json.dumps(payload)[:300])
+
+# 5. deployment with manifest only
+import uuid
+boundary = "----museform" + uuid.uuid4().hex
+parts = []
+def add_field(name, value):
+    parts.append(f"--{boundary}\r\nContent-Disposition: form-data; name=\"{name}\"\r\n\r\n{value}\r\n".encode())
+add_field("manifest", json.dumps(manifest))
+add_field("branch", "main")
+body = b"".join(parts) + f"--{boundary}--\r\n".encode()
+req = urllib.request.Request(
+    BASE + f"/accounts/{ACCOUNT}/pages/projects/{PROJECT}/deployments",
+    data=body, method="POST")
+req.add_header("Content-Type", f"multipart/form-data; boundary={boundary}")
+add_surrogate_to_request(req, "custom.cloudflare", allowed_hosts=["api.cloudflare.com"])
+status, payload = do(req)
+res = payload.get("result") or {}
+print("deployment:", status, res.get("id"), res.get("url"), json.dumps(payload.get("errors")))
