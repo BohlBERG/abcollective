@@ -6,19 +6,83 @@
 <title>AB Collective — Arcade</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root { --hdr: clamp(68px, 13dvh, 102px); }
   html, body {
     height:100vh; height:100dvh; overflow:hidden;
     background:#05030d; color:#fff;
     font-family:"Trebuchet MS","Segoe UI",Verdana,sans-serif;
     user-select:none; -webkit-user-select:none; touch-action:pan-y;
   }
+  /* Banded layout: header band / scene / footer band in a flex column.
+     The artwork lives ONLY inside #scene, so nothing can ever slide
+     under the header or footer. */
+  body { display:flex; flex-direction:column; }
 
-  /* ---------- STAGE ---------- */
-  #stage { position:fixed; inset:0; overflow:hidden; background:#05030d; }
+  /* ---------- HEADER BAND ---------- */
+  #sign {
+    position:relative; z-index:8; flex:0 0 auto; height:var(--hdr);
+    background:#07071a;
+    display:flex; align-items:center;
+    padding:4px max(12px, env(safe-area-inset-right)) 4px max(12px, env(safe-area-inset-left));
+    gap:8px;
+  }
+  #sign::after {
+    content:""; position:absolute; left:0; right:0; bottom:0; height:2px;
+    background:linear-gradient(90deg, transparent, #ff4fd8 30%, #37c8ff 70%, transparent);
+    box-shadow:0 0 10px rgba(80,180,255,.7);
+  }
+  .zone { display:flex; align-items:center; min-width:0; }
+  .zone.side { flex:1 1 0; }
+  .zone.left { justify-content:flex-start; }
+  .zone.right { justify-content:flex-end; }
+  .zone.centre { flex:0 1 auto; flex-direction:column; justify-content:center; text-align:center; overflow:hidden; }
+  #sign h1 {
+    font-size:clamp(18px, 5.6vw, 44px); font-weight:900; letter-spacing:.05em;
+    line-height:1.05; font-style:italic; white-space:nowrap;
+  }
+  #sign .ab {
+    color:#ffd7f4;
+    text-shadow:0 0 6px #ff4fd8, 0 0 18px #ff4fd8, 0 0 42px #ff2ec4, 0 0 70px rgba(255,46,196,.6);
+    animation:flickerA 7s infinite;
+  }
+  #sign .collective {
+    color:#d9fbff;
+    text-shadow:0 0 6px #37c8ff, 0 0 18px #37c8ff, 0 0 42px #1899ff, 0 0 70px rgba(24,153,255,.6);
+    animation:flickerB 11s infinite;
+  }
+  @keyframes flickerA {
+    0%, 100% { opacity:1; } 92% { opacity:1; } 93% { opacity:.55; }
+    94% { opacity:1; } 96% { opacity:.7; } 97% { opacity:1; }
+  }
+  @keyframes flickerB {
+    0%, 100% { opacity:1; } 88% { opacity:1; } 89% { opacity:.75; }
+    90% { opacity:1; } 95% { opacity:.85; } 96% { opacity:1; }
+  }
+  #sign .sub {
+    margin-top:4px; font-size:clamp(10px, 2vmin, 16px); letter-spacing:.55em;
+    text-indent:.55em; color:#ffe9a8; font-weight:700; white-space:nowrap;
+    text-shadow:0 0 8px rgba(255,190,60,.9), 0 0 24px rgba(255,160,30,.55);
+  }
 
-  /* Each slide is a full-bleed scene. The slide div carries the walk
-     transitions (transform / opacity / filter); the img inside carries
-     the idle Ken Burns drift so the two never fight over `transform`. */
+  /* header buttons */
+  .hdr-btn {
+    cursor:pointer; border-radius:999px; flex:0 0 auto;
+    border:2px solid rgba(255,255,255,.3); background:rgba(255,255,255,.06);
+    color:#fff; font-family:inherit;
+    display:flex; align-items:center; justify-content:center;
+    transition:background .15s ease, transform .12s ease;
+  }
+  .hdr-btn:active { background:rgba(255,255,255,.16); transform:scale(.95); }
+  #musicBtn { width:48px; height:48px; font-size:23px; }
+  #allBtn { height:48px; padding:0 18px; font-size:15px; font-weight:700; letter-spacing:.08em; gap:8px; white-space:nowrap; }
+  #allBtn .short { display:none; }
+
+  /* ---------- SCENE AREA ---------- */
+  #scene { position:relative; flex:1 1 auto; min-height:0; overflow:hidden; background:#05030d; }
+
+  /* Each slide is a full scene inside #scene. The slide div carries the
+     walk transitions (transform / opacity / filter); the img inside
+     carries the idle Ken Burns drift so the two never fight. */
   .slide {
     position:absolute; inset:0; opacity:0; pointer-events:none;
     transition:opacity .7s ease, transform .72s cubic-bezier(.25,.9,.3,1), filter .72s ease;
@@ -91,87 +155,13 @@
     90%, 100% { transform:translateX(330%); }
   }
 
-  /* readability scrims */
-  .scrim-top, .scrim-bottom { position:absolute; left:0; right:0; pointer-events:none; z-index:3; }
-  .scrim-top { top:0; height:26vh; background:linear-gradient(to bottom, rgba(3,2,12,.72), rgba(3,2,12,0)); }
-  .scrim-bottom { bottom:0; height:38vh; background:linear-gradient(to top, rgba(3,2,12,.85), rgba(3,2,12,0)); }
-
-  /* ---------- NEON SIGN ---------- */
-  #sign {
-    position:absolute; top:max(10px, env(safe-area-inset-top)); left:0; right:0;
-    text-align:center; z-index:5; pointer-events:none; padding-top:6px;
-  }
-  #sign h1 { font-size:clamp(30px, 7.2vmin, 64px); font-weight:900; letter-spacing:.06em; line-height:1; font-style:italic; }
-  #sign .ab {
-    color:#ffd7f4;
-    text-shadow:0 0 6px #ff4fd8, 0 0 18px #ff4fd8, 0 0 42px #ff2ec4, 0 0 70px rgba(255,46,196,.6);
-    animation:flickerA 7s infinite;
-  }
-  #sign .collective {
-    color:#d9fbff;
-    text-shadow:0 0 6px #37c8ff, 0 0 18px #37c8ff, 0 0 42px #1899ff, 0 0 70px rgba(24,153,255,.6);
-    animation:flickerB 11s infinite;
-  }
-  @keyframes flickerA {
-    0%, 100% { opacity:1; } 92% { opacity:1; } 93% { opacity:.55; }
-    94% { opacity:1; } 96% { opacity:.7; } 97% { opacity:1; }
-  }
-  @keyframes flickerB {
-    0%, 100% { opacity:1; } 88% { opacity:1; } 89% { opacity:.75; }
-    90% { opacity:1; } 95% { opacity:.85; } 96% { opacity:1; }
-  }
-  #sign .sub {
-    margin-top:6px; font-size:clamp(12px, 2.4vmin, 20px); letter-spacing:.55em;
-    text-indent:.55em; color:#ffe9a8; font-weight:700;
-    text-shadow:0 0 8px rgba(255,190,60,.9), 0 0 24px rgba(255,160,30,.55);
-  }
-  #sign .rule {
-    width:min(520px, 62vw); height:3px; margin:10px auto 0; border-radius:2px;
-    background:linear-gradient(90deg, transparent, #ff4fd8 30%, #37c8ff 70%, transparent);
-    box-shadow:0 0 12px rgba(80,180,255,.8);
-  }
-
-  /* ---------- BOTTOM UI ---------- */
-  #dock {
-    position:absolute; left:0; right:0; bottom:0; z-index:5;
-    display:flex; flex-direction:column; align-items:center;
-    padding:0 16px max(14px, env(safe-area-inset-bottom)); text-align:center;
-  }
-  #playBtn {
-    display:inline-flex; align-items:center; gap:12px;
-    min-width:min(320px, 62vw); justify-content:center;
-    padding:16px 42px; border-radius:999px; border:none; cursor:pointer;
-    font-size:clamp(24px, 4.6vmin, 36px); font-weight:900; letter-spacing:.02em;
-    color:#231300; text-decoration:none;
-    background:linear-gradient(180deg, #ffe259 0%, #ffb52e 55%, #ff9412 100%);
-    box-shadow:0 0 0 3px rgba(255,210,90,.35), 0 0 26px rgba(255,170,30,.55),
-               0 10px 26px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.65);
-    animation:pulseGlow 2.8s ease-in-out infinite;
-    transition:transform .12s ease;
-  }
-  @keyframes pulseGlow {
-    0%, 100% { box-shadow:0 0 0 3px rgba(255,210,90,.35), 0 0 26px rgba(255,170,30,.55), 0 10px 26px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.65); }
-    50%      { box-shadow:0 0 0 3px rgba(255,220,110,.5), 0 0 48px rgba(255,180,40,.95), 0 10px 26px rgba(0,0,0,.55), inset 0 2px 0 rgba(255,255,255,.65); }
-  }
-  #playBtn:active { transform:scale(.96); }
-  #gameName { margin-top:16px; font-size:clamp(19px, 3.6vmin, 28px); font-weight:800; text-shadow:0 2px 10px rgba(0,0,0,.9); }
-  #gameName .dash { opacity:.6; font-weight:400; }
-  #gameDesc { font-weight:400; opacity:.92; }
-  #dots { display:flex; gap:9px; margin-top:12px; align-items:center; }
-  .dot {
-    width:11px; height:11px; border-radius:50%; border:none; cursor:pointer;
-    background:rgba(255,255,255,.35); padding:0; transition:all .25s ease;
-  }
-  .dot.on { background:#ffc42e; transform:scale(1.25); box-shadow:0 0 10px rgba(255,196,46,.95); }
-  #counter { margin-top:7px; font-size:13px; letter-spacing:.25em; opacity:.75; }
-
-  /* ---------- SIDE ARROWS ---------- */
+  /* ---------- SIDE ARROWS (overlaid on the scene only) ---------- */
   .arrow {
     position:absolute; top:50%; transform:translateY(-50%); z-index:6;
     width:clamp(52px, 9vmin, 76px); height:clamp(52px, 9vmin, 76px);
     border-radius:50%; border:2px solid rgba(255,255,255,.35); cursor:pointer;
     background:rgba(8,6,24,.45); color:#fff; backdrop-filter:blur(3px);
-    font-size:clamp(22px, 4vmin, 34px); line-height:1;
+    font-size:clamp(22px, 4vmin, 34px); line-height:1; font-family:inherit;
     display:flex; align-items:center; justify-content:center;
     text-shadow:0 0 12px rgba(120,200,255,.9);
     transition:background .15s ease, transform .12s ease;
@@ -180,25 +170,61 @@
   #prevBtn { left:max(10px, env(safe-area-inset-left)); }
   #nextBtn { right:max(10px, env(safe-area-inset-right)); }
 
-  /* ---------- CORNER BUTTONS ---------- */
-  .corner-btn {
-    position:absolute; z-index:7; cursor:pointer; border-radius:999px;
-    border:2px solid rgba(255,255,255,.3); background:rgba(8,6,24,.5);
-    color:#fff; backdrop-filter:blur(3px);
-    display:flex; align-items:center; justify-content:center;
+  /* ---------- FOOTER BAND ---------- */
+  #dock {
+    position:relative; z-index:8; flex:0 0 auto;
+    background:#07071a;
+    display:flex; flex-direction:column; align-items:center;
+    padding:12px 16px max(12px, env(safe-area-inset-bottom)); text-align:center;
   }
-  #musicBtn { top:max(10px, env(safe-area-inset-top)); right:max(10px, env(safe-area-inset-right)); width:52px; height:52px; font-size:24px; }
-  #allBtn { top:max(10px, env(safe-area-inset-top)); left:max(10px, env(safe-area-inset-left)); padding:0 18px; height:52px; font-size:16px; font-weight:700; letter-spacing:.08em; gap:8px; }
+  #dock::before {
+    content:""; position:absolute; left:0; right:0; top:0; height:2px;
+    background:linear-gradient(90deg, transparent, #37c8ff 30%, #ff4fd8 70%, transparent);
+    box-shadow:0 0 10px rgba(80,180,255,.7);
+  }
+  #playBtn {
+    display:inline-flex; align-items:center; justify-content:center; gap:11px;
+    height:clamp(56px, 9dvh, 66px); padding:0 46px; width:auto;
+    max-width:min(340px, 82vw);
+    border-radius:999px; cursor:pointer; text-decoration:none;
+    border:2px solid #c07f0a;
+    font-size:clamp(22px, 3.4vmin, 29px); font-weight:900; letter-spacing:.05em;
+    color:#1c1440;
+    background:linear-gradient(180deg, #ffec8a 0%, #ffd23e 42%, #ffb52e 72%, #ff9412 100%);
+    box-shadow:0 0 24px rgba(255,170,30,.5), 0 8px 22px rgba(0,0,0,.5),
+               inset 0 2px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(160,90,0,.35);
+    animation:pulseGlow 2.8s ease-in-out infinite;
+    transition:transform .12s ease;
+  }
+  #playBtn svg { width:.78em; height:.78em; flex:0 0 auto; display:block; }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow:0 0 24px rgba(255,170,30,.5), 0 8px 22px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(160,90,0,.35); }
+    50%      { box-shadow:0 0 46px rgba(255,180,40,.9), 0 8px 22px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.75), inset 0 -3px 0 rgba(160,90,0,.35); }
+  }
+  #playBtn:active { transform:scale(.96) translateY(1px); }
+  #gameName {
+    margin-top:11px; max-width:94vw;
+    font-size:clamp(17px, 3.2vmin, 26px); font-weight:800; line-height:1.25;
+  }
+  #gameName .dash { opacity:.6; font-weight:400; }
+  #gameDesc { font-weight:400; opacity:.92; }
+  #dots { display:flex; gap:9px; margin-top:10px; align-items:center; }
+  .dot {
+    width:11px; height:11px; border-radius:50%; border:none; cursor:pointer;
+    background:rgba(255,255,255,.35); padding:0; transition:all .25s ease;
+  }
+  .dot.on { background:#ffc42e; transform:scale(1.25); box-shadow:0 0 10px rgba(255,196,46,.95); }
+  #counter { margin-top:6px; font-size:12px; letter-spacing:.25em; opacity:.75; }
 
-  /* ---------- ALL GAMES PANEL ---------- */
+  /* ---------- ALL GAMES PANEL (drops in below the header band) ---------- */
   #panel {
-    position:fixed; inset:0; z-index:20; display:none;
+    position:fixed; top:var(--hdr); left:0; right:0; bottom:0; z-index:20; display:none;
     background:rgba(4,2,14,.82); backdrop-filter:blur(4px);
-    align-items:center; justify-content:center; padding:20px;
+    align-items:flex-start; justify-content:center; padding:18px 20px 20px;
   }
   #panel.open { display:flex; }
   #panelCard {
-    width:min(480px, 92vw); max-height:88dvh; overflow:auto;
+    width:min(480px, 92vw); max-height:100%; overflow:auto;
     background:linear-gradient(180deg, #171238, #0b0824);
     border:2px solid rgba(120,90,255,.5); border-radius:18px;
     box-shadow:0 0 40px rgba(90,60,255,.35); padding:22px 22px 14px;
@@ -218,10 +244,25 @@
     background:linear-gradient(180deg, #ffe259, #ff9412);
   }
 
+  /* narrow screens: compact header buttons, one-line caption */
+  @media (max-width: 560px) {
+    #allBtn { padding:0 13px; font-size:13px; }
+    #allBtn .long { display:none; }
+    #allBtn .short { display:inline; }
+    #sign .sub { letter-spacing:.35em; text-indent:.35em; }
+    #gameName { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  }
+
+  /* short landscape (phones on their side): slim bands */
   @media (max-height: 500px) {
-    #sign .sub, #sign .rule { display:none; }
-    #gameName { margin-top:9px; }
-    #playBtn { padding:11px 34px; }
+    :root { --hdr: 60px; }
+    #sign .sub { display:none; }
+    #sign h1 { font-size:clamp(18px, 4.5vw, 30px); }
+    #dock { padding-top:8px; }
+    #playBtn { height:50px; padding:0 36px; font-size:21px; }
+    #gameName { margin-top:7px; font-size:16px; }
+    #dots { margin-top:7px; }
+    #counter { margin-top:4px; }
   }
 
   /* Reduced motion: everything collapses to a plain fade, no drift */
@@ -239,33 +280,34 @@
 </head>
 <body>
 
-<div id="stage">
+<header id="sign">
+  <div class="zone side left">
+    <button class="hdr-btn" id="allBtn" aria-label="Show all games">▦ <span class="long">ALL GAMES</span><span class="short">GAMES</span></button>
+  </div>
+  <div class="zone centre">
+    <h1><span class="ab">AB</span> <span class="collective">COLLECTIVE</span></h1>
+    <div class="sub">★ ARCADE ★</div>
+  </div>
+  <div class="zone side right">
+    <button class="hdr-btn" id="musicBtn" aria-label="Toggle music">🔇</button>
+  </div>
+</header>
+
+<main id="scene">
   <div class="slide" id="slideA"><img alt=""></div>
   <div class="slide" id="slideB"><img alt=""></div>
   <div id="parallax"></div>
   <div id="sweep"><div class="beam"></div></div>
-  <div class="scrim-top"></div>
-  <div class="scrim-bottom"></div>
-</div>
+  <button class="arrow" id="prevBtn" aria-label="Previous game">◀</button>
+  <button class="arrow" id="nextBtn" aria-label="Next game">▶</button>
+</main>
 
-<header id="sign">
-  <h1><span class="ab">AB</span> <span class="collective">COLLECTIVE</span></h1>
-  <div class="sub">★ ARCADE ★</div>
-  <div class="rule"></div>
-</header>
-
-<button class="corner-btn" id="allBtn" aria-label="Show all games">▦ ALL GAMES</button>
-<button class="corner-btn" id="musicBtn" aria-label="Toggle music">🔇</button>
-
-<button class="arrow" id="prevBtn" aria-label="Previous game">◀</button>
-<button class="arrow" id="nextBtn" aria-label="Next game">▶</button>
-
-<div id="dock">
-  <a id="playBtn" href="#">▶ Play</a>
+<footer id="dock">
+  <a id="playBtn" href="#"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4.2v15.6c0 .9 1 1.5 1.8 1L20 13a1.15 1.15 0 0 0 0-2L8.8 3.2C8 2.7 7 3.3 7 4.2z" fill="#1c1440"/></svg><span>Play</span></a>
   <div id="gameName"></div>
   <div id="dots"></div>
   <div id="counter"></div>
-</div>
+</footer>
 
 <div id="panel" role="dialog" aria-label="All games">
   <div id="panelCard">
@@ -316,7 +358,7 @@ GAMES.forEach(function (g) {
   a.href = g.url;
   a.appendChild(document.createTextNode(g.name));
   var s = document.createElement("span");
-  s.textContent = "Play ▶";
+  s.textContent = "Play ›";
   a.appendChild(s);
   panelList.appendChild(a);
 });
