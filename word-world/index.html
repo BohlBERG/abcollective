@@ -6,7 +6,7 @@
 <title>Word World — abcollective Arcade</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--navy:#101840;--navy2:#1b2560;--white:#fff;--yellow:#ffd93b;--green:#3ddc5a;--pink:#ff6b9d;--cyan:#3be8ff;--orange:#ff9f2e}
+:root{--navy:#101840;--purple:#2a1a5e;--gold:#f2c230;--cream:#fff7d6;--yellow:#ffd93b;--orange:#ff9f2e}
 html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
 body{
   font-family:Verdana,Geneva,Arial,sans-serif;
@@ -22,52 +22,45 @@ body{
   overflow:hidden;
 }
 button{font-family:inherit;cursor:pointer}
-header{
-  flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
-  background:var(--navy);border-bottom:6px solid #fff;outline:3px solid var(--navy);
-  padding:clamp(4px,1.2vh,10px) 14px;position:relative;z-index:5;
+/* Slim DOM header strip (same pattern as Number Quest): Arcade home, Locke's
+   Hear-it-again, and the music mute. Score/stars/title live in the in-canvas HUD. */
+#hdr{
+  flex:none;height:52px;display:flex;align-items:center;gap:10px;
+  padding:6px 12px;background:var(--purple);border-bottom:4px solid var(--gold);
+  position:relative;z-index:5;
 }
-.pixel-title{
-  font-size:clamp(24px,5vw,40px);font-weight:900;letter-spacing:2px;color:var(--yellow);margin:0;
-  text-shadow:3px 0 0 #c47f00,-3px 0 0 #c47f00,0 3px 0 #c47f00,0 -3px 0 #c47f00,3px 3px 0 #7a3b00,6px 6px 0 rgba(0,0,0,.45);
+.hdrBtn{
+  display:inline-flex;align-items:center;justify-content:center;min-height:40px;
+  padding:4px 14px;border-radius:10px;font-weight:900;font-size:16px;text-decoration:none;
+  background:var(--cream);color:var(--navy);border:3px solid var(--gold);
+  box-shadow:0 3px 0 #7a5a00;
 }
-.arcade-link{
-  display:inline-flex;align-items:center;min-height:56px;padding:10px 16px;
-  background:#fff;color:var(--navy);font-weight:900;font-size:18px;text-decoration:none;
-  border:4px solid #000;box-shadow:4px 4px 0 #000;border-radius:6px;
+.hdrBtn:active{transform:translateY(2px);box-shadow:0 1px 0 #7a5a00}
+#speakBtn{
+  background:linear-gradient(#ffb03a,#f07f13 55%,#d96a06);color:#fff;font-size:17px;
+  border-color:#ffe9a8;text-shadow:2px 2px 0 rgba(0,0,0,.35);box-shadow:0 4px 0 #7a3c00;
 }
-.hud{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.hud-box{background:var(--navy2);border:3px solid #fff;box-shadow:inset 0 0 0 3px var(--navy);padding:8px 12px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:6px}
-#musicBtn{min-width:60px;min-height:56px;font-size:26px;background:var(--yellow);border:4px solid #000;box-shadow:3px 3px 0 #000;border-radius:6px}
+#musicBtn{
+  min-width:52px;background:var(--yellow);color:#101840;border:3px solid #000;
+  box-shadow:3px 3px 0 #000;border-radius:8px;font-size:20px;
+}
+.hidden{display:none!important}
+#hdrSpacer{flex:1}
 #game{flex:1 1 auto;min-height:0;width:100%;position:relative}
 #game canvas{display:block}
 @media(max-height:700px){
-  header{padding-top:3px;padding-bottom:3px}
-  .pixel-title{font-size:clamp(20px,4vh,28px)}
-  .arcade-link{min-height:40px;padding:6px 10px;font-size:15px}
-  .hud-box{min-height:36px;padding:4px 8px;font-size:14px}
-  #musicBtn{min-height:40px;min-width:48px;font-size:20px}
+  #hdr{height:44px;padding-top:3px;padding-bottom:3px}
+  .hdrBtn{min-height:34px;font-size:14px}
+  #musicBtn{min-width:44px;font-size:17px}
 }
 </style>
 </head>
 <body>
-<header>
-  <!-- Pixel open book -->
-  <svg width="64" height="48" viewBox="0 0 16 12" shape-rendering="crispEdges" aria-hidden="true">
-    <rect x="1" y="2" width="6" height="8" fill="#fff"/><rect x="9" y="2" width="6" height="8" fill="#fff"/>
-    <rect x="0" y="1" width="7" height="10" fill="none" stroke="#ffd93b" stroke-width="1"/>
-    <rect x="9" y="1" width="7" height="10" fill="none" stroke="#ffd93b" stroke-width="1"/>
-    <rect x="7" y="1" width="2" height="10" fill="#ff6b9d"/>
-    <rect x="2" y="4" width="4" height="1" fill="#101840"/><rect x="2" y="6" width="4" height="1" fill="#101840"/>
-    <rect x="10" y="4" width="4" height="1" fill="#101840"/><rect x="10" y="6" width="4" height="1" fill="#101840"/>
-  </svg>
-  <h1 class="pixel-title">WORD WORLD</h1>
-  <a class="arcade-link" href="https://abcollective.ai">🏠 Arcade</a>
-  <div class="hud">
-    <div class="hud-box">⭐ Score: <span id="score">0</span></div>
-    <div class="hud-box" id="starHud" aria-label="stars"></div>
-    <button id="musicBtn" aria-label="Toggle music and sound">🔊</button>
-  </div>
+<header id="hdr">
+  <a class="hdrBtn" href="https://abcollective.ai">🏠 Arcade</a>
+  <button class="hdrBtn hidden" id="speakBtn" aria-label="Hear the question again">🔊 Hear it again</button>
+  <span id="hdrSpacer"></span>
+  <button id="musicBtn" aria-label="Toggle music and sound">🔊</button>
 </header>
 
 <div id="game"></div>
@@ -109,14 +102,6 @@ function speak(text){
       const u=new SpeechSynthesisUtterance(text);u.rate=0.9;u.pitch=1.1;speechSynthesis.speak(u);
     }
   }catch(e){/* silent fallback */}
-}
-function starSVG(size,filled){
-  const c=filled?"#ffd93b":"#8a93b8";
-  return `<svg width="${size}" height="${size}" viewBox="0 0 14 14" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 0h2v3h3v2H8l2 3-1 1-2-2-2 2-1-1 2-3H3V3h3z" fill="${c}" stroke="#000" stroke-width="0.7"/></svg>`;
-}
-function updateStarHud(){
-  // Show up to 3 outline stars in header as session feedback
-  $("starHud").innerHTML=[0,1,2].map(i=>starSVG(22, state.score>=(i+1)*30)).join("")+`<span style="margin-left:4px">Stars</span>`;
 }
 // ---------- Audio: Chiptune + SFX ----------
 let audioCtx=null,masterGain=null,musicGain=null,sfxGain=null,muted=false,musicStarted=false;
@@ -191,9 +176,10 @@ $("musicBtn").addEventListener("click",()=>{
   try{ localStorage.setItem("wordworld_muted",muted?"1":"0"); }catch(e){}
 });
 try{ if(localStorage.getItem("wordworld_muted")==="1"){muted=true;$("musicBtn").textContent="🔇";} }catch(e){}
+$("speakBtn").addEventListener("click",()=>{ initAudio(); if(state.prompt) speak(state.prompt); });
 
 // ---------- Game State ----------
-let state={mode:null,round:0,score:0,mistakes:0,rounds:[],attempts:0,builder:null,prompt:"",greet:false};
+let state={mode:null,round:0,score:0,firstTry:0,mistakes:0,rounds:[],attempts:0,builder:null,prompt:"",greet:false,announce:"",pendingAnnounce:null};
 let S=null; // Phaser scene, set in create()
 function speakPrompt(){
   // Re-speak (or first-speak) the current round's prompt.
@@ -203,6 +189,25 @@ function speakPrompt(){
 }
 function feedback(msg){ if(S&&S.feedbackText) S.feedbackText.setText(msg); }
 function setProgress(msg){ if(S&&S.progressText) S.progressText.setText(msg); }
+// In-canvas HUD: Score = 10 points per first-try-correct round; the stars pill
+// fills 1 star at 30+, 2 at 60+, 3 at 90+ (mockup rule). The end-of-game 1–3
+// star rating is a separate, unchanged calculation based on mistakes.
+function updateHud(){
+  if(!S) return;
+  if(S.scoreText) S.scoreText.setText("⭐ Score: "+state.score);
+  if(S.hudStars){
+    const f=state.score>=90?3:state.score>=60?2:state.score>=30?1:0;
+    S.hudStars.forEach((im,i)=>im.setTexture(i<f?"star-gold":"star-grey"));
+  }
+}
+// Yellow announcement ribbon under the main ribbon (previous builder word, or
+// Locke's encouragement once he has a star). Driven entirely by state.announce.
+function refreshAnnounce(){
+  if(!S||!S.announceBar) return;
+  const has=!!state.announce;
+  S.announceBar.setVisible(has);
+  if(has&&S.announceText) S.announceText.setText(state.announce);
+}
 // ---------- Orientation layout helpers ----------
 // Landscape stage is 1280x800, portrait stage is 800x1280. Every screen
 // position below is computed from the CURRENT stage size, so a rotation
@@ -211,6 +216,14 @@ function stageW(){ return S?S.scale.width:1280; }
 function stageH(){ return S?S.scale.height:800; }
 function isPort(){ return stageH()>stageW(); }
 function CX(){ return stageW()/2; }
+// Chrome geometry: HUD bar, ribbons, feedback line, central panel.
+function geom(){
+  const port=isPort(), W=stageW(), H=stageH();
+  if(port) return {port:true,hudH:124,ribbonY:134,yellowY:184,feedbackY:240,
+    panel:{x:14,y:266,w:W-28,h:H-266-16}};
+  return {port:false,hudH:64,ribbonY:74,yellowY:124,feedbackY:174,
+    panel:{x:22,y:200,w:W-44,h:H-200-14}};
+}
 let currentScreen="screen-mode";
 function show(name){
   if(!S) return;
@@ -244,14 +257,21 @@ function buildRounds(mode){
 }
 function startGame(mode){
   startMusic();
-  state={mode,round:0,score:0,mistakes:0,rounds:buildRounds(mode),attempts:0,builder:null,prompt:"",greet:mode==="locke"};
-  $("score").textContent="0"; updateStarHud(); show("screen-game");
+  state={mode,round:0,score:0,firstTry:0,mistakes:0,rounds:buildRounds(mode),attempts:0,builder:null,prompt:"",greet:mode==="locke",announce:"",pendingAnnounce:null};
+  $("speakBtn").classList.toggle("hidden",mode!=="locke");
+  updateHud(); refreshAnnounce(); show("screen-game");
   if(mode==="locke") speak("Locke mode! Let's listen and play!");
   nextRound();
 }
 function nextRound(){
   state.attempts=0;
   if(state.round>=state.rounds.length){ endGame(); return; }
+  // Yellow ribbon for THIS round: the word just built (Lydia), else Locke's
+  // encouragement once he has earned a star, else nothing.
+  if(state.pendingAnnounce){ state.announce=state.pendingAnnounce; state.pendingAnnounce=null; }
+  else if(state.mode==="locke"&&state.score>=30) state.announce="You are a word star! ★";
+  else state.announce="";
+  refreshAnnounce();
   setProgress(`Round ${state.round+1} of ${state.rounds.length} • ${state.mode==="locke"?"Locke":"Lydia"} Mode`);
   const r=state.rounds[state.round];
   if(r.type==="letter") renderLockeLetter(r.item,r);
@@ -272,7 +292,9 @@ function shakeEl(el){
     keyframes:[{x:bx-8,duration:90},{x:bx+8,duration:170},{x:bx,duration:90}]});
 }
 function handleCorrect(points,el){
-  state.score+=points||10; $("score").textContent=state.score; updateStarHud();
+  // A round solved with no mistakes earns 10 points (first-try correct).
+  if(state.attempts===0) state.firstTry++;
+  state.score=state.firstTry*10; updateHud();
   feedback(CHEERS[Math.floor(Math.random()*CHEERS.length)]); sfxCorrect(); speak("Great job!");
   popEl(el);
   advance(1100);
@@ -283,24 +305,28 @@ function handleWrong(el,revealFn){
   if(state.attempts>=2){ feedback("That's okay! Let's look together. 💛"); if(revealFn) revealFn(); advance(2200); }
   else feedback("Try again! You can do it! 💪");
 }
+
 // ---------- Phaser display helpers ----------
 const FONT="Verdana, Geneva, Arial, sans-serif";
 function txt(x,y,str,style){
   const t=S.add.text(x,y,str,Object.assign({fontFamily:FONT,fontStyle:"bold",color:"#ffffff"},style||{}));
   t.setOrigin(0.5,0.5); return t;
 }
-// Chunky kid button: shadow + rounded rect + black border. Returns a container
-// with .setFill(color), .onTap(fn), .setEnabled(bool).
+// Chunky kid button: shadow + rounded rect + border. opts: border (colour),
+// rim (outer rim colour), radius, innerLight. Returns a container with
+// .setFill(color), .onTap(fn), .setEnabled(bool).
 function chunky(x,y,w,h,fill,opts){
   opts=opts||{};
+  const radius=opts.radius||8, border=opts.border!==undefined?opts.border:0x000000;
   const c=S.add.container(x,y);
   const g=S.add.graphics(); c.add(g);
   const draw=(col)=>{
     g.clear();
-    g.fillStyle(0x000000,1); g.fillRoundedRect(-w/2+5,-h/2+5,w,h,8);
-    g.fillStyle(col,1); g.fillRoundedRect(-w/2,-h/2,w,h,8);
+    if(opts.rim!==undefined){ g.fillStyle(opts.rim,1); g.fillRoundedRect(-w/2-6,-h/2-6,w+12,h+12,radius+5); }
+    g.fillStyle(0x000000,1); g.fillRoundedRect(-w/2+5,-h/2+5,w,h,radius);
+    g.fillStyle(col,1); g.fillRoundedRect(-w/2,-h/2,w,h,radius);
     if(opts.innerLight){ g.fillStyle(0xfff3a0,1); g.fillRoundedRect(-w/2+8,-h/2+8,w-16,Math.min(16,h/3),6); g.fillStyle(0xd9a400,1); g.fillRoundedRect(-w/2+8,h/2-24,w-16,16,6); }
-    g.lineStyle(5,0x000000,1); g.strokeRoundedRect(-w/2,-h/2,w,h,8);
+    g.lineStyle(5,border,1); g.strokeRoundedRect(-w/2,-h/2,w,h,radius);
   };
   draw(fill);
   const zone=S.add.zone(0,0,w,h).setInteractive({useHandCursor:true}); c.add(zone);
@@ -314,26 +340,70 @@ function chunky(x,y,w,h,fill,opts){
   return c;
 }
 function clearGame(){ if(S&&S.gameScreen) S.gameScreen.removeAll(true); }
-function addSpeakBtn(parent,y){
-  const b=chunky(CX(),y,120,72,0x3be8ff);
-  const t=txt(0,0,"🔊",{fontSize:"38px"}); b.add(t); b.bringToTop(t);
+// Big bright-blue speaker button with a drawn white speaker glyph + sound waves
+// (the mockups' hear-it-again control for Locke's listening rounds).
+function speakerBtn(parent,x,y,w,h){
+  const c=S.add.container(x,y);
+  const g=S.add.graphics(); c.add(g);
+  const s=h/104; // glyph scale unit
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(-w/2+4,-h/2+6,w,h,18);
+  g.fillStyle(0x2196f3,1); g.fillRoundedRect(-w/2,-h/2,w,h,18);
+  g.fillStyle(0x64b5f6,1); g.fillRoundedRect(-w/2+7,-h/2+7,w-14,Math.round(h*0.36),13);
+  g.lineStyle(4,0x0d47a1,1); g.strokeRoundedRect(-w/2,-h/2,w,h,18);
+  g.fillStyle(0xffffff,1);
+  g.fillRect(-30*s,-10*s,14*s,20*s);
+  g.fillPoints([{x:-16*s,y:-9*s},{x:8*s,y:-26*s},{x:8*s,y:26*s},{x:-16*s,y:9*s}],true);
+  g.lineStyle(6*s,0xffffff,1);
+  g.beginPath(); g.arc(17*s,0,12*s,-0.9,0.9,false); g.strokePath();
+  g.beginPath(); g.arc(17*s,0,23*s,-0.9,0.9,false); g.strokePath();
+  const zone=S.add.zone(0,0,w,h).setInteractive({useHandCursor:true}); c.add(zone);
+  c.tapFn=null;
+  c.onTap=(fn)=>{ c.tapFn=fn; };
+  zone.on("pointerdown",()=>{ S.tweens.add({targets:c,scaleX:0.94,scaleY:0.94,duration:60}); });
+  zone.on("pointerup",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); if(c.tapFn) c.tapFn(); });
+  zone.on("pointerout",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); });
+  parent.add(c); return c;
+}
+function addSpeakBtn(parent,x,y,w,h){
+  const b=speakerBtn(parent,x,y,w,h);
   b.onTap(()=>{ initAudio(); speak(state.prompt); });
-  parent.add(b); return b;
+  return b;
+}
+// Gold-framed picture box with sparkles (Lydia rounds + Locke's sound picture card variant).
+function picBox(parent,x,y,size,emoji,emojiSize){
+  const c=S.add.container(x,y);
+  const g=S.add.graphics(); c.add(g);
+  g.fillStyle(0x000000,0.35); g.fillRoundedRect(-size/2+4,-size/2+6,size,size,12);
+  g.fillStyle(0xd9a41c,1); g.fillRoundedRect(-size/2,-size/2,size,size,12);
+  g.fillStyle(0xfff7d6,1); g.fillRoundedRect(-size/2+7,-size/2+7,size-14,size-14,9);
+  const t=txt(0,0,emoji,{fontSize:(emojiSize||96)+"px"}); c.add(t);
+  const s1=txt(-size/2-4,-size/2-6,"✨",{fontSize:"26px"}); c.add(s1);
+  const s2=txt(size/2+4,size/2,"✨",{fontSize:"22px"}); c.add(s2);
+  parent.add(c); return c;
+}
+// Purple instruction bar with white text.
+function purpleBar(parent,x,y,w,text,fontSize){
+  const c=S.add.container(x,y);
+  const g=S.add.graphics(); c.add(g);
+  g.fillStyle(0x000000,0.3); g.fillRoundedRect(-w/2+3,-22+4,w,52,14);
+  g.fillStyle(0x6a3df0,1); g.fillRoundedRect(-w/2,-26,w,52,14);
+  g.lineStyle(3,0x3d1a9e,1); g.strokeRoundedRect(-w/2,-26,w,52,14);
+  const t=txt(0,0,text,{fontSize:(fontSize||24)+"px",color:"#ffffff",wordWrap:{width:w-36},align:"center"}); c.add(t);
+  parent.add(c); return c;
 }
 // --- Locke: spoken listening/matching rounds (no reading required) ---
 function lockeLetterTiles(item){
   const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
   return shuffle([item.l,...others.map(o=>o.l)]);
 }
-function lockeTilesRow(item,parent,y,round){
+function lockeTilesRow(item,parent,y,size,gap,round){
   // Cache the tile letters on the round so a rotation re-render shows the SAME tiles.
   const opts=(round&&round.viewTiles)?round.viewTiles:(round?(round.viewTiles=lockeLetterTiles(item)):lockeLetterTiles(item));
   const tiles=[];
-  const port=isPort();
-  const size=port?140:120, gap=port?175:150, startX=CX()-(opts.length-1)*gap/2;
+  const startX=CX()-(opts.length-1)*gap/2;
   opts.forEach((l,i)=>{
-    const tile=chunky(startX+i*gap,y,size,size,0xffd93b,{innerLight:true});
-    const t=txt(0,0,l,{fontSize:port?"66px":"58px",color:"#101840"}); tile.add(t); tile.bringToTop(t);
+    const tile=chunky(startX+i*gap,y,size,size,0xffd93b,{innerLight:true,rim:0xf2c230,border:0x101840,radius:12});
+    const t=txt(0,0,l,{fontSize:Math.round(size*0.47)+"px",color:"#101840"}); tile.add(t); tile.bringToTop(t);
     tile.letter=l; tiles.push(tile); parent.add(tile);
     tile.onTap(()=>{
       const letter=l;
@@ -350,30 +420,49 @@ function lockeTilesRow(item,parent,y,round){
   });
   return tiles;
 }
-// a) Letter: big letter shown; find the matching letter tile by ear/sight.
+// a) Letter match: big blue speaker button, purple instruction bar, yellow letter tiles.
 function renderLockeLetter(item,round){
   state.prompt=`Find the letter ${item.l}.`;
   clearGame();
-  const port=isPort();
-  const big=txt(CX(),port?400:330,item.l,{fontSize:port?"170px":"150px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:10,shadow:{offsetX:7,offsetY:7,color:"#000000",fill:true}});
-  S.gameScreen.add(big);
-  addSpeakBtn(S.gameScreen,port?590:478);
-  lockeTilesRow(item,S.gameScreen,port?790:610,round);
+  const P=geom().panel, port=isPort();
+  addSpeakBtn(S.gameScreen,CX(),P.y+(port?196:138),port?190:170,port?116:104);
+  purpleBar(S.gameScreen,CX(),P.y+(port?326:244),port?560:520,`Find the letter ${item.l}!`,26);
+  lockeTilesRow(item,S.gameScreen,P.y+(port?516:396),port?152:132,port?190:168,round);
   speakPrompt();
 }
-// b) Sound: picture only (no printed word); which letter does it start with?
+// b) First sound: picture in a cream card, small speaker, "Which letter does BEE
+// start with?" pill, yellow letter tiles. (The pill is a visual for parents;
+// the spoken prompt remains Locke's real interface.)
 function renderLockeSound(item,round){
   const word=item.w.charAt(0)+item.w.slice(1).toLowerCase();
   state.prompt=`${word}. What sound does ${word.toLowerCase()} start with?`;
   clearGame();
-  const port=isPort();
-  const pic=txt(CX(),port?400:322,item.e,{fontSize:port?"150px":"130px"});
-  S.gameScreen.add(pic);
-  addSpeakBtn(S.gameScreen,port?590:478);
-  lockeTilesRow(item,S.gameScreen,port?790:610,round);
+  const P=geom().panel, port=isPort();
+  // Cream picture card
+  const cardW=port?280:250, cardH=port?210:190;
+  const card=chunky(CX(),P.y+(port?168:138),cardW,cardH,0xfff7d6,{rim:0xf2c230,border:0x101840,radius:14});
+  const pic=txt(0,0,item.e,{fontSize:port?"120px":"112px"}); card.add(pic); card.bringToTop(pic);
+  S.gameScreen.add(card);
+  addSpeakBtn(S.gameScreen,CX(),P.y+(port?330:288),120,72);
+  // Cream pill with the question; the word itself is pink, the rest dark navy.
+  const pillY=P.y+(port?414:360);
+  const fs=25;
+  const t1=txt(0,pillY,"Which letter does ",{fontSize:fs+"px",color:"#101840"});
+  const t2=txt(0,pillY,item.w,{fontSize:fs+"px",color:"#e84393"});
+  const t3=txt(0,pillY," start with?",{fontSize:fs+"px",color:"#101840"});
+  const totalW=t1.width+t2.width+t3.width;
+  const pg=S.add.graphics();
+  pg.fillStyle(0x000000,0.3); pg.fillRoundedRect(CX()-totalW/2-28+3,pillY-26+4,totalW+56,52,16);
+  pg.fillStyle(0xfff7d6,1); pg.fillRoundedRect(CX()-totalW/2-28,pillY-26,totalW+56,52,16);
+  pg.lineStyle(3,0xd9a41c,1); pg.strokeRoundedRect(CX()-totalW/2-28,pillY-26,totalW+56,52,16);
+  S.gameScreen.add(pg);
+  let sx=CX()-totalW/2;
+  [t1,t2,t3].forEach(t=>{ t.setOrigin(0,0.5); t.x=sx; sx+=t.width; S.gameScreen.add(t); });
+  lockeTilesRow(item,S.gameScreen,P.y+(port?556:458),port?150:120,port?185:155,round);
   speakPrompt();
 }
-// c) Picture: spoken word; tap the matching picture (picture only, no word label).
+// c) Listen & tap: big speaker button, purple bar, three picture cards in a row
+// (cream with coloured rims, picture only — no words on the cards).
 function renderLockePicture(item,round){
   state.prompt=`Tap the ${item.w.toLowerCase()}.`;
   // Cache the card set on the round so a rotation re-render shows the SAME cards.
@@ -385,14 +474,17 @@ function renderLockePicture(item,round){
     if(round) round.viewCards=opts;
   }
   clearGame();
-  const port=isPort();
-  addSpeakBtn(S.gameScreen,port?330:300);
+  const P=geom().panel, port=isPort();
+  addSpeakBtn(S.gameScreen,CX(),P.y+(port?186:130),port?190:170,port?116:104);
+  purpleBar(S.gameScreen,CX(),P.y+(port?316:238),port?700:660,"Tap the picture that matches the sound.",24);
   const cards=[];
-  const gap=350, startX=CX()-(opts.length-1)*gap/2;
+  const rimCols=[0x3ddc5a,0xff6b9d,0x3be8ff];
+  const cw=port?205:310, chh=port?215:240, gap=port?232:350;
+  const startX=CX()-(opts.length-1)*gap/2;
+  const cy=P.y+(port?516:404);
   opts.forEach((o,i)=>{
-    // Portrait: cards stack in one big column. Landscape: the original row.
-    const card=port?chunky(CX(),560+i*260,440,230,0xffffff):chunky(startX+i*gap,540,310,240,0xffffff);
-    const pic=txt(0,0,o.e,{fontSize:port?"110px":"120px"}); card.add(pic); card.bringToTop(pic);
+    const card=chunky(startX+i*gap,cy,cw,chh,0xfff7d6,{rim:rimCols[i%3],border:0x101840,radius:14});
+    const pic=txt(0,0,o.e,{fontSize:port?"100px":"120px"}); card.add(pic); card.bringToTop(pic);
     card.itemL=o.l; cards.push(card); S.gameScreen.add(card);
     card.onTap(()=>{
       const word=o.w.charAt(0)+o.w.slice(1).toLowerCase();
@@ -433,15 +525,15 @@ function drawBuilderScreen(){
   const b=state.builder; if(!b) return;
   const view=state.builderView||{emoji:"",hint:null};
   clearGame();
-  const port=isPort();
-  const pic=txt(CX(),port?300:268,view.emoji,{fontSize:port?"96px":"84px"}); S.gameScreen.add(pic);
+  const P=geom().panel, port=isPort();
+  picBox(S.gameScreen,CX(),P.y+(port?112:106),port?170:150,view.emoji,port?104:96);
   if(view.hint){
-    const h=txt(CX(),port?392:338,"💡 "+view.hint,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold",wordWrap:{width:port?700:1100},align:"center"}); S.gameScreen.add(h);
+    purpleBar(S.gameScreen,CX(),P.y+(port?238:210),port?700:940,view.hint,22);
   } else {
-    const p=txt(CX(),port?392:338,"Build the word for this picture!",{fontSize:"24px"}); S.gameScreen.add(p);
+    purpleBar(S.gameScreen,CX(),P.y+(port?238:210),port?700:940,"Build the word for this picture!",22);
   }
   builderLayer=S.add.container(0,0); S.gameScreen.add(builderLayer);
-  const note=txt(CX(),port?1000:672,"Tap letters to build • Tap a placed letter to take it back",{fontSize:"19px",color:"#cdd6ff",wordWrap:{width:port?700:1100},align:"center"});
+  const note=txt(CX(),P.y+(port?940:532),"Tap letters to build • Tap a placed letter to take it back",{fontSize:"19px",color:"#cdd6ff",wordWrap:{width:port?700:1100},align:"center"});
   S.gameScreen.add(note);
   drawBuilder();
 }
@@ -450,33 +542,36 @@ function drawBuilder(){
   builderLayer.removeAll(true); builderBankBtns=[];
   // Slots row — slot size shrinks if the word would overflow the stage width
   // (longest word is 7 letters: 7 slots fit even the 800-wide portrait stage at full size).
-  const port=isPort();
+  const P=geom().panel, port=isPort();
   const sgap=10;
   const sw=Math.min(76,Math.floor((stageW()-48-(b.slots.length-1)*sgap)/b.slots.length));
   const totalW=b.slots.length*sw+(b.slots.length-1)*sgap;
   const sx=CX()-totalW/2+sw/2;
+  const slotY=P.y+(port?330:298);
   b.slots.forEach((s,i)=>{
-    const slot=S.add.container(sx+i*(sw+sgap),port?540:440);
+    const slot=S.add.container(sx+i*(sw+sgap),slotY);
     const g=S.add.graphics();
-    if(s){ g.fillStyle(0xff9f2e,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0x000000,1); g.strokeRect(-sw/2,-42,sw,84); }
-    else { g.fillStyle(0x26327a,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0xffffff,1); g.strokeRect(-sw/2,-42,sw,84); g.lineStyle(3,0x101840,1); g.strokeRect(-sw/2+5,-42+5,sw-10,84-10); }
+    if(s){ g.fillStyle(0x2743c7,1); g.fillRoundedRect(-sw/2,-42,sw,84,10); g.lineStyle(4,0xf2c230,1); g.strokeRoundedRect(-sw/2,-42,sw,84,10); }
+    else { g.fillStyle(0x2743c7,1); g.fillRoundedRect(-sw/2,-42,sw,84,10); g.lineStyle(3,0xbcd0ff,1); g.strokeRoundedRect(-sw/2,-42,sw,84,10); }
     slot.add(g);
     if(s){
-      const t=txt(0,0,s.ch,{fontSize:"44px",color:"#101840"}); slot.add(t);
+      const t=txt(0,0,s.ch,{fontSize:"44px",color:"#ffffff"}); slot.add(t);
       const zone=S.add.zone(0,0,sw,84).setInteractive({useHandCursor:true}); slot.add(zone);
       zone.on("pointerup",()=>{ b.slots[i]=null; sfxTick(); drawBuilder(); });
     }
     builderLayer.add(slot);
   });
-  // Letter bank — wraps into rows (8 per row landscape, 5 bigger tiles per row portrait)
+  // Letter bank — cream tiles with gold rims; wraps into rows
+  // (8 per row landscape, 5 bigger tiles per row portrait)
   const bw=port?84:68, bgap=port?12:10, perRow=port?5:8;
+  const bankY=P.y+(port?452:396);
   b.bank.forEach((item,idx)=>{
     const row=Math.floor(idx/perRow), col=idx%perRow;
     const inRow=Math.min(perRow,b.bank.length-row*perRow);
     const rowW=inRow*bw+(inRow-1)*bgap;
-    const x=CX()-rowW/2+bw/2+col*(bw+bgap), y=(port?690:548)+row*(port?108:82);
+    const x=CX()-rowW/2+bw/2+col*(bw+bgap), y=bankY+row*(port?108:82);
     const used=b.slots.some(s=>s&&s.bankId===item.id);
-    const btn=chunky(x,y,bw,bw,0xffffff);
+    const btn=chunky(x,y,bw,bw,0xfff3c4,{rim:0xf2c230,border:0xb8860b,radius:10});
     const t=txt(0,0,item.ch,{fontSize:port?"40px":"32px",color:"#101840"}); btn.add(t); btn.bringToTop(t);
     if(used){ btn.setAlpha(0.28); btn.setEnabled(false); }
     else btn.onTap(()=>{
@@ -489,9 +584,11 @@ function drawBuilder(){
 function checkBuilder(){
   const b=state.builder; if(b.slots.some(s=>!s))return;
   const built=b.slots.map(s=>s.ch).join("");
-  if(built===b.word){ handleCorrect(15); }
+  const announceStr=`The word was ${b.word} — ${b.word.split("").join("-")}!`;
+  if(built===b.word){ state.pendingAnnounce=announceStr; handleCorrect(15); }
   else{
     handleWrong(builderLayer,()=>{
+      state.pendingAnnounce=announceStr;
       feedback(`The word was ${b.word} — ${b.word.split("").join("-")} !`);
       speak(b.word.toLowerCase());
       b.slots=b.word.split("").map((ch,i)=>({ch,bankId:-1-i})); drawBuilder();
@@ -507,19 +604,31 @@ function renderChoose(item,round){
   // Cache the option order on the round so a rotation re-render shows the SAME order.
   const opts=(round&&round.viewOpts)?round.viewOpts:(round?(round.viewOpts=shuffle([item.w,...item.wrong])):shuffle([item.w,...item.wrong]));
   clearGame();
-  const port=isPort();
-  const pic=txt(CX(),port?300:262,item.e,{fontSize:port?"96px":"84px"}); S.gameScreen.add(pic);
-  const h=txt(CX(),port?392:326,"💡 "+item.h,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold",wordWrap:{width:port?700:1100},align:"center"}); S.gameScreen.add(h);
-  const head=txt(CX(),port?472:382,"Which word is spelled right?",{fontSize:"36px",stroke:"#000000",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false},wordWrap:{width:port?720:1100},align:"center"});
+  const P=geom().panel, port=isPort();
+  picBox(S.gameScreen,CX(),P.y+(port?118:106),port?170:150,item.e,port?104:96);
+  // Cream pill with the clue (dark navy italic)
+  const pillW=port?700:900, pillY=P.y+(port?232:208);
+  const pg=S.add.graphics(); S.gameScreen.add(pg);
+  pg.fillStyle(0x000000,0.3); pg.fillRoundedRect(CX()-pillW/2+3,pillY-26+4,pillW,52,16);
+  pg.fillStyle(0xfff7d6,1); pg.fillRoundedRect(CX()-pillW/2,pillY-26,pillW,52,16);
+  pg.lineStyle(3,0xd9a41c,1); pg.strokeRoundedRect(CX()-pillW/2,pillY-26,pillW,52,16);
+  const h=txt(CX(),pillY,"💡 "+item.h,{fontSize:"22px",color:"#101840",fontStyle:"italic bold",wordWrap:{width:pillW-44},align:"center"}); S.gameScreen.add(h);
+  // Question in large yellow letters on a purple highlight
+  const qY=P.y+(port?304:278);
+  const qg=S.add.graphics(); S.gameScreen.add(qg);
+  qg.fillStyle(0x6a3df0,0.92); qg.fillRoundedRect(CX()-(port?350:330),qY-30,port?700:660,60,14);
+  const head=txt(CX(),qY,"Which word is spelled right?",{fontSize:"34px",color:"#ffd93b",stroke:"#000000",strokeThickness:4,wordWrap:{width:port?680:640},align:"center"});
   S.gameScreen.add(head);
+  // Three wide stacked pill buttons: purple with white bold lowercase text;
+  // a wrong tap turns pink, the correct answer turns green (existing flow).
   const btns=[];
   opts.forEach((w,i)=>{
-    const btn=port?chunky(CX(),610+i*130,660,88,0xffffff):chunky(CX(),462+i*92,560,72,0xffffff);
-    const t=txt(0,0,w,{fontSize:"30px",color:"#101840"}); t.setLetterSpacing&&t.setLetterSpacing(2); btn.add(t); btn.bringToTop(t);
+    const btn=chunky(CX(),P.y+(port?398:356)+i*(port?104:84),port?660:620,port?86:66,0x5a3df0,{border:0x2a1a5e,radius:22});
+    const t=txt(0,0,w,{fontSize:"30px",color:"#ffffff"}); t.setLetterSpacing&&t.setLetterSpacing(2); btn.add(t); btn.bringToTop(t);
     btn.word=w; btns.push(btn); S.gameScreen.add(btn);
     btn.onTap(()=>{
       if(w===item.w){ btn.setFill(0x3ddc5a); handleCorrect(10,btn); }
-      else { btn.setFill(0xff7a7a); handleWrong(btn,()=>{ btns.forEach(c=>{ if(c.word===item.w) c.setFill(0x3ddc5a); }); feedback(`The right spelling is “${item.w}”!`); }); }
+      else { btn.setFill(0xff7aa8); handleWrong(btn,()=>{ btns.forEach(c=>{ if(c.word===item.w) c.setFill(0x3ddc5a); }); feedback(`The right spelling is “${item.w}”!`); }); }
     });
   });
   speak("Which word is spelled right?");
@@ -532,20 +641,29 @@ function endGame(){
   // Confetti (Phaser particle emitter, coloured rects)
   if(S.confetti){ S.confetti.start(); S.time.delayedCall(2600,()=>{ if(S.confetti) S.confetti.stop(); }); }
   // Burst stars
-  const port=isPort(), by=port?470:320;
+  const sy=geom().port?684:498;
   for(let i=0;i<14;i++){
-    const st=S.add.image(CX(),by,"star-gold").setDisplaySize(48,48);
-    S.tweens.add({targets:st,x:CX()+(Math.random()*440-220),y:by+(Math.random()*340-170),scaleX:0.3,scaleY:0.3,angle:120,alpha:0,duration:1000,ease:"Quad.easeOut",onComplete:()=>st.destroy()});
+    const st=S.add.image(CX(),sy,"star-gold").setDisplaySize(48,48);
+    S.tweens.add({targets:st,x:CX()+(Math.random()*440-220),y:sy+(Math.random()*340-170),scaleX:0.3,scaleY:0.3,angle:120,alpha:0,duration:1000,ease:"Quad.easeOut",onComplete:()=>st.destroy()});
   }
 }
-// Positions the end screen's stars + score text for the current orientation.
+// Positions the end screen's sprite, stars + score text for the current orientation.
 // With effects=false (a rotation re-layout) it redraws silently: no sfx, no speech, no confetti restart.
 function refreshEndContent(effects){
   if(!S||!S.endScreen) return;
+  const P=geom().panel, port=isPort();
+  // The player's own sprite, shown above the stars
+  if(S.endSprite){ S.endSprite.destroy(); S.endSprite=null; }
+  const heroKey=state.mode==="lydia"?"hero-lydia":"hero-locke";
+  if(S.textures.exists(heroKey)){
+    const im=S.add.image(CX(),P.y+(port?248:170),heroKey);
+    const dh=port?190:140; im.setDisplaySize(im.width*dh/im.height,dh);
+    S.endScreen.add(im); S.endSprite=im;
+  }
   const stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
   if(S.endStars) S.endStars.forEach(im=>im.destroy());
   S.endStars=[];
-  const sy=isPort()?470:392;
+  const sy=P.y+(port?418:298);
   for(let i=0;i<3;i++){
     const im=S.add.image(CX()+(i-1)*120,sy,i<stars?"star-gold":"star-grey").setDisplaySize(104,104);
     S.endScreen.add(im); S.endStars.push(im);
@@ -553,6 +671,7 @@ function refreshEndContent(effects){
   }
   if(S.endText) S.endText.setText(`You scored ${state.score} points!\n${stars===3?"Perfect — no mistakes! 🏆":stars===2?"Great work — almost perfect! 🌈":"Good trying — keep practicing, reader! 📚"}`);
 }
+
 // ---------- Live orientation switching ----------
 // Debounced: if the window's orientation no longer matches the stage, flip the
 // game size (1280x800 <-> 800x1280) and rebuild ONLY the current screen around
@@ -575,13 +694,13 @@ function applyRelayout(){
   if(!S) return;
   rebuilding=true;
   try{
-    // Chrome (scenery / pill / feedback / panel), preserving the live texts
+    // Chrome (scenery / HUD / ribbons / feedback / panel), preserving the live texts
     const pTxt=S.progressText?S.progressText.text:"Choose a player!";
     const fTxt=S.feedbackText?S.feedbackText.text:"";
     S.buildChrome(pTxt,fTxt);
     // Mode + end screens are cheap to rebuild wholesale
     if(S.modeScreen){ S.tweens.killTweensOf(S.modeScreen); S.modeScreen.removeAll(true); S.buildModeScreen(); }
-    if(S.endScreen){ S.tweens.killTweensOf(S.endScreen); S.endScreen.removeAll(true); S.endStars=[]; S.buildEndScreen(); }
+    if(S.endScreen){ S.tweens.killTweensOf(S.endScreen); S.endScreen.removeAll(true); S.endStars=[]; S.endSprite=null; S.buildEndScreen(); }
     // Game screen: re-render the current round around preserved state.
     // Round view options (tiles/cards/choice order) are cached on the round object,
     // and the builder re-draws around state.builder, so nothing the player sees changes.
@@ -616,25 +735,36 @@ function starPoints(cx,cy,outer,inner){
 }
 class WordScene extends Phaser.Scene{
   constructor(){ super("word"); }
+  preload(){
+    this.load.image("scenery-wide","scenery-wide.jpg");
+    this.load.image("scenery-tall","scenery-tall.jpg");
+    this.load.image("hero-locke","hero-locke.png");
+    this.load.image("hero-lydia","hero-lydia.png");
+  }
   create(){
     S=this;
-    // Star textures (gold filled / grey)
-    let g=this.add.graphics();
-    g.fillStyle(0xffd93b,1); g.lineStyle(3,0x000000,1);
-    g.beginPath(); const pts=starPoints(28,28,26,11); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
-    g.generateTexture("star-gold",56,56); g.destroy();
-    g=this.add.graphics();
-    g.fillStyle(0x8a93b8,1); g.lineStyle(3,0x000000,1);
-    g.beginPath(); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
-    g.generateTexture("star-grey",56,56); g.destroy();
+    // Star textures (gold filled / grey / red for the ribbon ends)
+    const mkStar=(fill)=>{
+      const g=this.add.graphics();
+      g.fillStyle(fill,1); g.lineStyle(3,0x000000,1);
+      const pts=starPoints(28,28,26,11);
+      g.beginPath(); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
+      return g;
+    };
+    const sg1=mkStar(0xffd93b); sg1.generateTexture("star-gold",56,56); sg1.destroy();
+    const sg2=mkStar(0x8a93b8); sg2.generateTexture("star-grey",56,56); sg2.destroy();
+    const sg3=mkStar(0xff3b30); sg3.generateTexture("star-red",56,56); sg3.destroy();
     // Confetti texture
-    g=this.add.graphics(); g.fillStyle(0xffffff,1); g.fillRect(0,0,14,18); g.generateTexture("confetti",14,18); g.destroy();
+    const cg=this.add.graphics(); cg.fillStyle(0xffffff,1); cg.fillRect(0,0,14,18); cg.generateTexture("confetti",14,18); cg.destroy();
+    // Pixel-art heroes stay crisp
+    ["hero-locke","hero-lydia"].forEach(k=>{ if(this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); });
 
     // --- Screens (created first so the chrome can sit behind them) ---
     this.modeScreen=this.add.container(0,0);
     this.gameScreen=this.add.container(0,0);
     this.endScreen=this.add.container(0,0);
     this.endStars=[];
+    this.endSprite=null;
     this.buildChrome("Choose a player!","Welcome to Word World! Pick who is playing. 🌈");
     this.buildModeScreen();
     this.buildEndScreen();
@@ -653,114 +783,155 @@ class WordScene extends Phaser.Scene{
     });
     this.confetti.setDepth(50);
 
-    updateStarHud();
+    updateHud();
   }
-  // Scenery strip + progress pill + feedback line + JRPG dialogue panel.
-  // Rebuilt on rotation; the strip's Y positions and the pill/feedback Ys are the
-  // same in both orientations — only widths and the panel's height change.
+  // Full-stage scenery + HUD bar + ribbons + feedback + the central panel.
+  // Rebuilt on rotation; live texts are passed in / read back from state.
   buildChrome(progressStr,feedbackStr){
     if(this.chrome){ this.chrome.removeAll(true); this.chrome.destroy(); this.chrome=null; }
-    const W=stageW(), H=stageH(), cx=W/2, port=isPort();
+    if(this.bgImg){ this.bgImg.destroy(); this.bgImg=null; }
+    const W=stageW(), H=stageH(), cx=W/2, G=geom(), port=G.port, P=G.panel;
+    // --- Scenery background (cover-fit, per orientation) ---
+    const bgKey=port?"scenery-tall":"scenery-wide";
+    if(this.textures.exists(bgKey)){
+      const img=this.add.image(cx,H/2,bgKey);
+      img.setScale(Math.max(W/img.width,H/img.height));
+      img.setDepth(-30); this.bgImg=img;
+    }
     const chrome=this.add.container(0,0); chrome.setDepth(-10); this.chrome=chrome;
-    // --- Pixel scenery strip across the top (sun, clouds, hills, flowers) ---
-    const sc=this.add.graphics(); chrome.add(sc);
-    const ux=W/320; // horizontal unit: 4 at landscape width (as before), 2.5 at portrait width
-    const R=(x,y,w,h,col)=>{ sc.fillStyle(col,1); sc.fillRect(x*ux,y*1.35,w*ux,h*1.35); };
-    // hills first (behind sun/clouds at bottom of strip)
-    R(0,52,320,20,0x2fbf4a); R(0,52,70,6,0x2fbf4a); R(20,46,50,8,0x2fbf4a);
-    R(110,44,90,10,0x35d957); R(130,38,50,8,0x35d957); R(240,47,80,7,0x2fbf4a);
-    R(0,66,320,6,0x1f9d38);
-    R(30,56,6,6,0xff6b9d); R(150,58,6,6,0xffd93b); R(260,58,6,6,0xffffff);
-    // clouds
-    [[18,10,36,8],[26,4,20,8],[120,16,42,8],[132,10,18,8],[210,6,30,7],[218,1,14,6]].forEach(c=>R(c[0],c[1],c[2],c[3],0xffffff));
-    // sun with a face
-    R(282,6,24,24,0xffd93b); R(278,10,32,16,0xffd93b); R(286,2,16,32,0xffd93b);
-    R(290,12,3,3,0x101840); R(299,12,3,3,0x101840); R(292,20,8,2,0x101840);
-    // --- Progress pill ---
-    const pillW=Math.min(660,W-32);
-    const pg=this.add.graphics(); chrome.add(pg);
-    pg.fillStyle(0x000000,1); pg.fillRoundedRect(cx-pillW/2+3,104+3,pillW,44,6);
-    pg.fillStyle(0xffffff,1); pg.fillRoundedRect(cx-pillW/2,104,pillW,44,6);
-    pg.lineStyle(4,0x000000,1); pg.strokeRoundedRect(cx-pillW/2,104,pillW,44,6);
-    this.progressText=txt(cx,126,progressStr,{fontSize:"21px",color:"#101840",wordWrap:{width:pillW-24},align:"center"});
+    const g=this.add.graphics(); chrome.add(g);
+    // --- HUD bar (dark purple band) ---
+    g.fillStyle(0x2a1a5e,1); g.fillRect(0,0,W,G.hudH);
+    g.fillStyle(0xf2c230,1); g.fillRect(0,G.hudH-4,W,4);
+    // Book icon in an orange-outlined box (left)
+    const row1cy=port?30:32;
+    g.fillStyle(0x1b1040,1); g.fillRoundedRect(14,row1cy-24,48,48,8);
+    g.lineStyle(3,0xff9f2e,1); g.strokeRoundedRect(14,row1cy-24,48,48,8);
+    const book=txt(38,row1cy,"📖",{fontSize:"27px"}); chrome.add(book);
+    // Title: yellow-orange lettering with dark outline + red drop shadow
+    const title=txt(74,row1cy,"★ WORD WORLD ★",{fontSize:port?"24px":"29px",color:"#ffb52e",stroke:"#7a3b00",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#c21807",fill:true}});
+    title.setOrigin(0,0.5); chrome.add(title);
+    // Score + stars pills (right; second row in portrait)
+    const pillY=port?92:32;
+    const mkPill=(pcx,w)=>{
+      g.fillStyle(0x000000,0.35); g.fillRoundedRect(pcx-w/2+3,pillY-22+4,w,44,14);
+      g.fillStyle(0x1b2560,1); g.fillRoundedRect(pcx-w/2,pillY-22,w,44,14);
+      g.lineStyle(3,0xf2c230,1); g.strokeRoundedRect(pcx-w/2,pillY-22,w,44,14);
+    };
+    if(port){ mkPill(cx-112,204); mkPill(cx+118,196); }
+    else { mkPill(W-336,204); mkPill(W-118,196); }
+    const scoreCx=port?cx-112:W-336, starsCx=port?cx+118:W-118;
+    this.scoreText=txt(scoreCx,pillY,"⭐ Score: "+state.score,{fontSize:"20px",color:"#ffffff"});
+    chrome.add(this.scoreText);
+    this.hudStars=[];
+    for(let i=0;i<3;i++){
+      const im=this.add.image(starsCx-56+i*34,pillY,"star-grey").setDisplaySize(28,28);
+      chrome.add(im); this.hudStars.push(im);
+    }
+    const starsLbl=txt(starsCx+52,pillY,"Stars",{fontSize:"18px",color:"#ffffff"}); chrome.add(starsLbl);
+    // --- Main ribbon (cream, red stars at both ends) ---
+    const ry=G.ribbonY, rh=42;
+    g.fillStyle(0x000000,0.3); g.fillRoundedRect(29,ry+4,W-52,rh,8);
+    g.fillStyle(0xfff7d6,1); g.fillRoundedRect(26,ry,W-52,rh,8);
+    g.fillStyle(0xe8d9a0,1); g.fillTriangle(26,ry+5,54,ry+rh/2,26,ry+rh-5);
+    g.fillStyle(0xe8d9a0,1); g.fillTriangle(W-26,ry+5,W-54,ry+rh/2,W-26,ry+rh-5);
+    const rs1=this.add.image(50,ry+rh/2,"star-red").setDisplaySize(24,24); chrome.add(rs1);
+    const rs2=this.add.image(W-50,ry+rh/2,"star-red").setDisplaySize(24,24); chrome.add(rs2);
+    this.progressText=txt(cx,ry+rh/2,progressStr,{fontSize:"20px",color:"#101840",wordWrap:{width:W-150},align:"center"});
     chrome.add(this.progressText);
+    // --- Yellow announcement ribbon (previous word / encouragement) ---
+    const ann=this.add.container(0,0); chrome.add(ann); this.announceBar=ann;
+    const ag=this.add.graphics(); ann.add(ag);
+    const aw=Math.min(780,W-70);
+    ag.fillStyle(0x000000,0.25); ag.fillRoundedRect(cx-aw/2+2,G.yellowY+3,aw,28,8);
+    ag.fillStyle(0xffe14d,1); ag.fillRoundedRect(cx-aw/2,G.yellowY,aw,28,8);
+    this.announceText=txt(cx,G.yellowY+14,"",{fontSize:"16px",color:"#101840",wordWrap:{width:aw-24},align:"center"});
+    ann.add(this.announceText);
     // --- Feedback line ---
-    this.feedbackText=txt(cx,172,feedbackStr,{fontSize:port?"23px":"25px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4,wordWrap:{width:W-36},align:"center"});
+    this.feedbackText=txt(cx,G.feedbackY,feedbackStr,{fontSize:port?"23px":"25px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4,wordWrap:{width:W-36},align:"center"});
     chrome.add(this.feedbackText);
-    // --- JRPG dialogue panel ---
-    const px=port?14:22, py=190, pw=W-px*2, ph=H-py-(port?16:14);
+    // --- Central panel: gold frame, purple pixel-checker inner border, pink corner gems ---
     const panel=this.add.graphics(); chrome.add(panel);
-    panel.fillStyle(0x101840,1); panel.fillRect(px,py,pw,ph);                          // navy outline
-    panel.fillStyle(0xffffff,1); panel.fillRect(px+8,py+8,pw-16,ph-16);                // thick white border
-    panel.fillStyle(0x101840,1); panel.fillRect(px+18,py+18,pw-36,ph-36);              // navy fill
-    panel.lineStyle(3,0xffffff,0.55); panel.strokeRect(px+30,py+30,pw-60,ph-60);       // inset line
+    panel.fillStyle(0x8a5a00,1); panel.fillRoundedRect(P.x,P.y,P.w,P.h,18);
+    panel.fillStyle(0xf2c230,1); panel.fillRoundedRect(P.x+4,P.y+4,P.w-8,P.h-8,15);
+    panel.fillStyle(0x1e1e5a,1); panel.fillRoundedRect(P.x+13,P.y+13,P.w-26,P.h-26,11);
+    // checker band (inset 21..37): alternating purple squares around the perimeter
+    const cs=8, bx=P.x+21, by=P.y+21, bw=P.w-42, bh=P.h-42;
+    let ci=0;
+    for(let x=bx;x<bx+bw;x+=cs){ panel.fillStyle((ci++%2)?0x7b2fbf:0x4a1a8a,1); panel.fillRect(x,by,cs,cs); panel.fillStyle((ci%2)?0x7b2fbf:0x4a1a8a,1); panel.fillRect(x,by+bh-cs,cs,cs); }
+    ci=0;
+    for(let y=by+cs;y<by+bh-cs;y+=cs){ panel.fillStyle((ci++%2)?0x7b2fbf:0x4a1a8a,1); panel.fillRect(bx,y,cs,cs); panel.fillStyle((ci%2)?0x7b2fbf:0x4a1a8a,1); panel.fillRect(bx+bw-cs,y,cs,cs); }
+    panel.fillStyle(0x1e1e5a,1); panel.fillRoundedRect(P.x+38,P.y+38,P.w-76,P.h-76,8);
+    // pink gems (diamonds) in each corner of the frame
+    [[P.x+29,P.y+29],[P.x+P.w-29,P.y+29],[P.x+29,P.y+P.h-29],[P.x+P.w-29,P.y+P.h-29]].forEach(pt=>{
+      panel.fillStyle(0xff6b9d,1);
+      panel.fillPoints([{x:pt[0],y:pt[1]-11},{x:pt[0]+8,y:pt[1]},{x:pt[0],y:pt[1]+11},{x:pt[0]-8,y:pt[1]}],true);
+      panel.fillStyle(0xffffff,1); panel.fillCircle(pt[0]-2,pt[1]-3,2);
+    });
     // Keep the chrome behind the screen containers
     this.children.bringToTop(this.modeScreen); this.children.bringToTop(this.gameScreen); this.children.bringToTop(this.endScreen);
     if(this.confetti) this.children.bringToTop(this.confetti);
+    updateHud();
+    refreshAnnounce();
   }
   buildModeScreen(){
     const c=this.modeScreen;
     const add=(o)=>{ c.add(o); return o; };
-    const port=isPort(), cx=CX();
+    const P=geom().panel, port=isPort(), cx=CX();
+    // Book with sparkles, heading on a purple brush-stroke highlight, subtitle
+    add(txt(cx,P.y+(port?76:88),"📖✨",{fontSize:port?"92px":"84px"}));
+    const hy=P.y+(port?176:166);
+    const hg=S.add.graphics();
+    hg.fillStyle(0x6a3df0,0.9); hg.fillRoundedRect(cx-(port?320:300),hy-38,port?640:600,76,16);
+    add(hg);
+    add(txt(cx,hy,"Who is playing?",{fontSize:port?"46px":"44px",color:"#ffb52e",stroke:"#7a3b00",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
+    add(txt(cx,P.y+(port?244:220),"Tap your name to start a 10-round word adventure!",{fontSize:port?"24px":"23px",wordWrap:{width:port?680:900},align:"center"}));
+    // Player cards: the children's own sprites, age badges, sub-labels.
+    const mkCard=(cardX,cardY,cardW,cardH,fill,heroKey,name,age,sub,subW,onTapFn)=>{
+      const card=chunky(cardX,cardY,cardW,cardH,fill,{border:0x101840,radius:16});
+      c.add(card);
+      if(S.textures.exists(heroKey)){
+        const im=S.add.image(port?-cardW/2+78:-cardW/2+72,-16,heroKey);
+        const dh=cardH-64; im.setDisplaySize(im.width*dh/im.height,dh);
+        card.add(im);
+      }
+      const nm=txt(port?-56:6,-(cardH/2-52),name,{fontSize:port?"48px":"44px",color:"#101840"}); card.add(nm);
+      const badge=S.add.graphics();
+      const bx2=port?cardW/2-64:cardW/2-70, by2=-(cardH/2-52);
+      badge.fillStyle(0xf2c230,1); badge.fillCircle(bx2,by2,34);
+      badge.fillStyle(0x101840,1); badge.fillCircle(bx2,by2,29);
+      card.add(badge);
+      const ag=txt(bx2,by2,age,{fontSize:"34px",color:"#ffffff"}); card.add(ag);
+      const sm=txt(port?40:55,cardH/2-42,sub,{fontSize:"18px",color:"#101840",wordWrap:{width:subW},align:"center"}); card.add(sm);
+      card.onTap(onTapFn);
+      return card;
+    };
     if(port){
-      // Portrait: title block up top, the two player buttons stacked big and centred
-      add(txt(cx,345,"📖✨",{fontSize:"96px"}));
-      add(txt(cx,455,"Who is playing?",{fontSize:"48px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
-      add(txt(cx,525,"Tap your name to start a 10-round word adventure!",{fontSize:"24px",wordWrap:{width:680},align:"center"}));
-      const locke=chunky(cx,715,580,210,0x3ddc5a); c.add(locke);
-      const lionP=txt(-170,-40,"🦁",{fontSize:"66px"}); locke.add(lionP);
-      const lnameP=txt(-50,-40,"Locke",{fontSize:"46px",color:"#101840"}); locke.add(lnameP);
-      const badgeP=S.add.graphics(); badgeP.fillStyle(0x101840,1); badgeP.fillCircle(110,-40,32); badgeP.lineStyle(4,0x000000,1); badgeP.strokeCircle(110,-40,32); locke.add(badgeP);
-      const ageP=txt(110,-40,"5",{fontSize:"36px",color:"#ffffff"}); locke.add(ageP);
-      const lsmallP=txt(0,52,"For parents: listen & tap — no reading needed",{fontSize:"19px",color:"#101840",wordWrap:{width:520},align:"center"}); locke.add(lsmallP);
-      locke.onTap(()=>startGame("locke"));
-      const lydia=chunky(cx,1015,580,210,0xff6b9d); c.add(lydia);
-      const lname2P=txt(0,-40,"🚀 Lydia (8)",{fontSize:"46px",color:"#101840"}); lydia.add(lname2P);
-      const ysmallP=txt(0,52,"Big spelling challenges",{fontSize:"19px",color:"#101840"}); lydia.add(ysmallP);
-      lydia.onTap(()=>startGame("lydia"));
-      return;
+      mkCard(cx,P.y+438,580,210,0x3ddc5a,"hero-locke","Locke","5","For parents: listen & tap — no reading needed",360,()=>startGame("locke"));
+      mkCard(cx,P.y+738,580,210,0xff6b9d,"hero-lydia","Lydia","8","Big spelling challenges",360,()=>startGame("lydia"));
+    }else{
+      mkCard(392,P.y+380,470,190,0x3ddc5a,"hero-locke","Locke","5","For parents: listen & tap — no reading needed",330,()=>startGame("locke"));
+      mkCard(888,P.y+380,470,190,0xff6b9d,"hero-lydia","Lydia","8","Big spelling challenges",330,()=>startGame("lydia"));
     }
-    add(txt(640,292,"📖✨",{fontSize:"84px"}));
-    add(txt(640,368,"Who is playing?",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
-    add(txt(640,422,"Tap your name to start a 10-round word adventure!",{fontSize:"23px"}));
-    // Locke button (green)
-    const locke=chunky(392,580,470,190,0x3ddc5a); c.add(locke);
-    const lion=txt(-150,-38,"🦁",{fontSize:"62px"}); locke.add(lion);
-    const lname=txt(-40,-38,"Locke",{fontSize:"42px",color:"#101840"}); locke.add(lname);
-    const badgeG=S.add.graphics(); badgeG.fillStyle(0x101840,1); badgeG.fillCircle(92,-38,30); badgeG.lineStyle(4,0x000000,1); badgeG.strokeCircle(92,-38,30); locke.add(badgeG);
-    const age=txt(92,-38,"5",{fontSize:"34px",color:"#ffffff"}); locke.add(age);
-    const lsmall=txt(0,48,"For parents: listen & tap — no reading needed",{fontSize:"18px",color:"#101840",wordWrap:{width:420},align:"center"}); locke.add(lsmall);
-    locke.onTap(()=>startGame("locke"));
-    // Lydia button (pink)
-    const lydia=chunky(888,580,470,190,0xff6b9d); c.add(lydia);
-    const lname2=txt(0,-38,"🚀 Lydia (8)",{fontSize:"42px",color:"#101840"}); lydia.add(lname2);
-    const ysmall=txt(0,48,"Big spelling challenges",{fontSize:"18px",color:"#101840"}); lydia.add(ysmall);
-    lydia.onTap(()=>startGame("lydia"));
   }
   buildEndScreen(){
     const c=this.endScreen;
     const add=(o)=>{ c.add(o); return o; };
-    const port=isPort(), cx=CX();
+    const P=geom().panel, port=isPort(), cx=CX();
+    add(txt(cx,P.y+(port?80:52),"🎉 You Did It! 🎉",{fontSize:port?"46px":"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false},wordWrap:{width:port?700:1000},align:"center"}));
+    this.endText=add(txt(cx,P.y+(port?508:368),"",{fontSize:port?"29px":"27px",align:"center",lineSpacing:port?12:10,wordWrap:{width:port?700:1000}}));
+    const mkBtn=(bx,by,label,fill,fn)=>{
+      const b=chunky(bx,by,port?460:400,port?88:76,fill,{border:0x101840,radius:14}); c.add(b);
+      const t=txt(0,0,label,{fontSize:port?"29px":"27px",color:"#101840"}); b.add(t);
+      b.onTap(fn); return b;
+    };
     if(port){
-      // Portrait: heading, stars (y=470, set by refreshEndContent), text, buttons stacked
-      add(txt(cx,320,"🎉 You Did It! 🎉",{fontSize:"46px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false},wordWrap:{width:720},align:"center"}));
-      this.endText=add(txt(cx,650,"",{fontSize:"29px",align:"center",lineSpacing:12,wordWrap:{width:700}}));
-      const againP=chunky(cx,860,460,88,0xffd93b); c.add(againP);
-      const atP=txt(0,0,"▶ Play Again",{fontSize:"29px",color:"#101840"}); againP.add(atP);
-      againP.onTap(()=>startGame(state.mode||"locke"));
-      const changeP=chunky(cx,1000,460,88,0x3be8ff); c.add(changeP);
-      const ctP=txt(0,0,"Change Player",{fontSize:"29px",color:"#101840"}); changeP.add(ctP);
-      changeP.onTap(()=>{ show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
-      return;
+      mkBtn(cx,P.y+618,"▶ Play Again",0xffd93b,()=>startGame(state.mode||"locke"));
+      mkBtn(cx,P.y+750,"Change Player",0x3be8ff,()=>{ state.announce=""; refreshAnnounce(); $("speakBtn").classList.add("hidden"); show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
+    }else{
+      mkBtn(430,P.y+458,"▶ Play Again",0xffd93b,()=>startGame(state.mode||"locke"));
+      mkBtn(870,P.y+458,"Change Player",0x3be8ff,()=>{ state.announce=""; refreshAnnounce(); $("speakBtn").classList.add("hidden"); show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
     }
-    add(txt(640,282,"🎉 You Did It! 🎉",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
-    this.endText=add(txt(640,500,"",{fontSize:"27px",align:"center",lineSpacing:10}));
-    const again=chunky(430,640,400,76,0xffd93b); c.add(again);
-    const at=txt(0,0,"▶ Play Again",{fontSize:"27px",color:"#101840"}); again.add(at);
-    again.onTap(()=>startGame(state.mode||"locke"));
-    const change=chunky(870,640,400,76,0x3be8ff); c.add(change);
-    const ct=txt(0,0,"Change Player",{fontSize:"27px",color:"#101840"}); change.add(ct);
-    change.onTap(()=>{ show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
   }
 }
 // Start in whichever orientation the device is already in; relayoutCheck flips it live after that.
