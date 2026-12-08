@@ -8,9 +8,8 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 :root{
   --gold:#f2b134;--gold-lt:#ffd93b;--gold-pale:#ffe9a8;--gold-dk:#6e4a0c;
-  --ink:#0a0e28;--blue-hi:#57a8ff;--blue:#1f6fe0;--blue-lo:#1555b8;
 }
-html,body{margin:0;padding:0;color:#fff;font-family:Verdana,Geneva,"Trebuchet MS",Arial,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+html,body{margin:0;padding:0;color:#fff;font-family:Verdana,Geneva,Arial,sans-serif;height:100vh;height:100dvh;overflow:hidden}
 body{
   background-color:#171338;
   background-image:
@@ -20,176 +19,34 @@ body{
     linear-gradient(155deg,#1e1948 23px,transparent 23px);
   background-size:58px 58px;
   background-position:0 2px,4px 35px,29px 31px,34px 6px;
+  display:flex;flex-direction:column;
 }
 button{font-family:inherit;cursor:pointer}
-#app{max-width:880px;margin:0 auto;padding:clamp(6px,1.2vmin,10px) 12px;display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0}
-/* ---------- Ribbon title banner ---------- */
-#ribbon{flex:none;position:relative;text-align:center;background:linear-gradient(#b01a2a,#8c1220 55%,#660c18);border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:8px;box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -7px 0 rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,233,168,.45),0 4px 0 rgba(0,0,0,.45);padding:clamp(4px,1vmin,9px) 10px}
-#ribbon h1{margin:0;font-size:clamp(22px,4.6vmin,38px);letter-spacing:2px;color:var(--gold-lt);text-shadow:2px 0 0 #9a6414,-2px 0 0 #9a6414,0 2px 0 #9a6414,0 -2px 0 #9a6414,2px 2px 0 #6e4a0c,5px 5px 0 rgba(0,0,0,.5)}
-#ribbon .swords{font-size:clamp(17px,3.4vmin,28px);vertical-align:6%;filter:drop-shadow(2px 2px 0 rgba(0,0,0,.5))}
-/* ---------- HUD row ---------- */
-#hud{flex:none;display:flex;gap:clamp(5px,1vmin,9px);flex-wrap:nowrap;margin-top:clamp(6px,1.2vmin,10px);align-items:stretch}
-.hudBox{flex:1;min-width:0;display:flex;align-items:center;gap:clamp(5px,1vmin,9px);background:linear-gradient(#2456a8,#173a75);border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;box-shadow:inset 0 0 0 2px rgba(255,233,168,.5),inset 0 -8px 0 rgba(0,0,0,.25),0 3px 0 rgba(0,0,0,.35);padding:clamp(3px,.7vmin,7px) clamp(7px,1.2vmin,12px)}
-#hudCheer{flex:1.35}
-.hudIcon{font-size:clamp(18px,3.6vmin,27px);line-height:1;flex:none;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.4))}
-.hudTxt{min-width:0}
-.hudBox .lbl{color:#bfe0ff;font-size:clamp(9px,1.5vmin,12px);letter-spacing:2px;display:block;font-weight:bold}
-.hudVal{font-weight:bold;font-size:clamp(14px,2.4vmin,19px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;text-shadow:1px 1px 0 rgba(0,0,0,.45)}
-#encourage{color:var(--gold-lt)}
-.hudBtn{flex:none;display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(#3f8cff,#1a4f9e);color:#fff;text-decoration:none;font-weight:bold;border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(0,0,0,.25),0 4px 0 #0d2f66;padding:4px clamp(8px,1.4vmin,13px);min-height:clamp(42px,7vh,54px);font-size:clamp(13px,2vmin,16px)}
-button.hudBtn{font-size:clamp(18px,3vmin,23px);min-width:clamp(48px,7.5vh,58px)}
-.hudBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 1px 0 #0d2f66}
-/* ---------- Scene ---------- */
-#scene{flex:1 1 auto;min-height:120px;position:relative;margin-top:clamp(6px,1.2vmin,11px);border:4px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 3px var(--gold-pale),inset 0 0 60px rgba(0,0,0,.25);background:#79a83b url("scenery.jpg") center/cover no-repeat}
-#pathBand{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:5}
-#startPad{position:absolute;bottom:16%;height:38%;width:7.4%;left:1.8%;border-radius:50%;background:radial-gradient(ellipse at 50% 38%,#fff3b0,#ffd93b 55%,#d99a17);border:3px solid #a86f0a;box-shadow:0 0 12px 3px rgba(255,217,59,.55),0 3px 0 rgba(0,0,0,.3)}
-.stone{position:absolute;bottom:20%;height:40%;width:7.4%;background:radial-gradient(ellipse at 50% 35%,#ececf4,#b9b9cf 55%,#8f8fae);border:3px solid #5d5d78;border-radius:50%;box-shadow:inset -3px -5px 0 rgba(0,0,0,.18),0 3px 0 rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font-weight:bold;color:#4a4a66;font-size:clamp(11px,2.2vmin,17px);text-shadow:0 1px 0 rgba(255,255,255,.5)}
-.stone.done{background:radial-gradient(ellipse at 50% 35%,#ffe97a,#f2b134 60%,#c07f16);border-color:#8a5a08;color:#6e4200}
-.stone.next{border-color:#fff;box-shadow:0 0 0 3px var(--gold-lt),0 0 14px 4px rgba(255,217,59,.75),inset -3px -5px 0 rgba(0,0,0,.15)}
-canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges;position:absolute}
-#heroCv{width:6.8%;aspect-ratio:14/16;z-index:6;bottom:31%;left:2.1%;transition:left .65s steps(9)}
-@keyframes hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-34%)}70%{transform:translateY(2%)}}
-.hop{animation:hop .65s ease-out}
-/* ---------- Panels ---------- */
-.panel{flex:none;min-height:0;overflow:hidden;background:linear-gradient(#2a1e5e,#1a123f);border:4px solid var(--gold);outline:2px solid var(--gold-dk);box-shadow:inset 0 0 0 3px rgba(255,233,168,.5),0 6px 0 rgba(0,0,0,.4);border-radius:10px;padding:clamp(8px,1.8vmin,18px);margin-top:clamp(6px,1.2vmin,14px)}
-.panel h2{margin:0 0 clamp(4px,1vmin,8px);font-size:clamp(18px,4vmin,28px);color:var(--gold-lt);text-shadow:2px 0 0 #7a3c00,-2px 0 0 #7a3c00,0 2px 0 #7a3c00,0 -2px 0 #7a3c00,4px 4px 0 rgba(0,0,0,.5);letter-spacing:1px}
-.panel p{font-size:clamp(13px,2.2vmin,17px);line-height:1.35;margin:clamp(3px,.8vmin,6px) 0}
+/* ---------- DOM header strip ---------- */
+#hdr{flex:none;height:52px;display:flex;align-items:center;gap:10px;padding:6px 12px}
+.hdrBtn{display:inline-flex;align-items:center;justify-content:center;background:linear-gradient(#3f8cff,#1a4f9e);color:#fff;text-decoration:none;font-weight:bold;border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.45),inset 0 -6px 0 rgba(0,0,0,.25),0 4px 0 #0d2f66;padding:4px 13px;min-height:40px;font-size:15px}
+button.hdrBtn{font-size:19px;min-width:52px}
+.hdrBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.45),0 1px 0 #0d2f66}
+#speakBtn{background:linear-gradient(#ffb03a,#f07f13 55%,#d96a06);border-color:var(--gold-pale);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -6px 0 rgba(0,0,0,.2),0 5px 0 #7a3c00;font-size:17px;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
+#speakBtn:active{box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 #7a3c00}
 .hidden{display:none!important}
-.modeRow{display:flex;gap:clamp(8px,1.5vmin,14px);flex-wrap:wrap;margin-top:clamp(6px,1.2vmin,14px)}
-.modeBtn{flex:1;min-width:min(230px,100%);min-height:clamp(72px,15vh,110px);border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;color:#fff;padding:clamp(8px,1.5vmin,14px);text-align:left;box-shadow:inset 0 0 0 2px rgba(255,233,168,.5),inset 0 -8px 0 rgba(0,0,0,.25),0 6px 0 rgba(0,0,0,.5)}
-.modeBtn:active{transform:translateY(4px);box-shadow:inset 0 0 0 2px rgba(255,233,168,.5),0 2px 0 rgba(0,0,0,.5)}
-.modeBtn .big{font-size:clamp(20px,3.5vmin,26px);font-weight:bold;display:block;text-shadow:2px 2px 0 rgba(0,0,0,.5)}
-.modeBtn .sub{font-size:clamp(12px,2vmin,15px);display:block;margin-top:4px;line-height:1.3}
-.modeChar{font-size:clamp(40px,8vmin,56px);line-height:1;display:inline-block;vertical-align:middle;margin-right:8px}
-.modeBadge{display:inline-flex;align-items:center;justify-content:center;background:var(--gold-lt);color:#7a3c00;border:3px solid #fff;border-radius:50%;width:clamp(40px,8vmin,56px);height:clamp(40px,8vmin,56px);font-size:clamp(24px,5vmin,36px);font-weight:bold;vertical-align:middle;margin-right:8px;box-shadow:2px 2px 0 rgba(0,0,0,.4)}
-#modeLocke{background:linear-gradient(#2e7ad6,#173a75)}
-#modeLydia{background:linear-gradient(#7a3fd1,#4c1d96)}
-/* ---------- Question area ---------- */
-#qProgress{display:table;margin:0 auto;background:#171038;border:2px solid var(--gold);border-radius:999px;color:#fff;font-weight:bold;letter-spacing:1px;font-size:clamp(11px,1.9vmin,14px);padding:clamp(3px,.7vmin,6px) clamp(14px,2.5vmin,22px);box-shadow:inset 0 0 0 2px rgba(255,233,168,.35)}
-#qProgress:before,#qProgress:after{content:"⚜";color:var(--gold);margin:0 10px 0 0;font-size:.95em}
-#qProgress:after{margin:0 0 0 10px}
-#qText{font-size:clamp(20px,5vmin,38px);font-weight:bold;margin:clamp(4px,1vmin,10px) 0 2px;line-height:1.2;text-align:center;text-shadow:2px 2px 0 rgba(0,0,0,.5)}
-#visuals{font-size:clamp(22px,5vmin,34px);line-height:1.3;letter-spacing:3px;word-break:break-all;min-height:0;text-align:center;background:rgba(10,8,40,.55);border:2px solid rgba(242,177,52,.65);border-radius:8px;padding:clamp(4px,1vmin,8px) 10px;margin:clamp(4px,1vmin,10px) 0}
-#visuals:empty{display:none}
-#visuals .op{color:var(--gold-lt);font-weight:bold}
-#visuals .hearBig{font-size:clamp(36px,9vmin,56px);letter-spacing:0}
-#visuals .numLine{display:flex;flex-wrap:wrap;gap:4px;letter-spacing:0;justify-content:center}
-#visuals .numStone{display:inline-flex;align-items:center;justify-content:center;min-width:clamp(24px,5vmin,36px);height:clamp(24px,5vmin,36px);background:#d8d8e8;color:#555;border:2px solid #6a6a88;border-radius:50%;font-size:clamp(13px,2.5vmin,18px);font-weight:bold}
-#visuals .numStone.hl{background:var(--gold-lt);border-color:#b35c00;color:#7a3c00;box-shadow:0 0 0 3px #fff}
-#visuals .numStone.qm{background:#57d95e;border-color:#fff;color:#0b3d10}
-#speakBtn{display:block;width:100%;min-height:64px;margin:clamp(4px,1vmin,8px) 0;font-size:clamp(20px,4vmin,26px);font-weight:bold;background:linear-gradient(#ffb03a,#f07f13 55%,#d96a06);color:#fff;border:3px solid var(--gold-pale);outline:2px solid var(--gold-dk);border-radius:10px;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -6px 0 rgba(0,0,0,.2),0 5px 0 #7a3c00;padding:8px;text-shadow:2px 2px 0 rgba(0,0,0,.35)}
-#speakBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.55),0 2px 0 #7a3c00}
-#feedback{min-height:clamp(20px,4vh,34px);font-size:clamp(15px,2.8vmin,21px);font-weight:bold;margin:clamp(3px,.8vmin,8px) 0;text-align:center}
-#feedback.good{color:#7dff8a}#feedback.bad{color:#ffb3b3}
-#answers{display:grid;grid-template-columns:1fr 1fr;gap:clamp(8px,1.5vmin,12px);margin-top:clamp(4px,1vmin,8px);min-height:0}
-#answers.three{grid-template-columns:repeat(3,1fr)}
-.ansBtn{min-height:clamp(48px,9vh,72px);font-size:clamp(22px,4.5vmin,28px);font-weight:bold;background:linear-gradient(var(--blue-hi),var(--blue) 55%,var(--blue-lo));color:#fff;border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:12px;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),inset 0 -8px 0 rgba(0,0,0,.22),0 5px 0 #0d2f66;padding:clamp(5px,1vmin,10px);text-shadow:2px 2px 0 rgba(0,0,0,.45)}
-.ansBtn .ansNum{display:block;font-size:clamp(28px,6vmin,42px);line-height:1.05}
-.ansBtn .dotPat{display:block;font-size:clamp(9px,1.8vmin,12px);line-height:1.25;letter-spacing:2px;color:var(--gold-pale);max-width:9em;margin:2px auto 0;word-break:break-all}
-.ansBtn.groupBtn{min-height:clamp(72px,16vh,132px);font-size:clamp(20px,4.5vmin,30px);line-height:1.25;letter-spacing:2px;word-break:break-all}
-.ansBtn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 2px 0 #0d2f66}
-.ansBtn.correct{background:linear-gradient(#7be382,#2e9e4f);color:#0b3d10;text-shadow:none}
-.ansBtn.wrong{background:linear-gradient(#ff8a8a,#d63a3a);color:#fff}
-.ansBtn:disabled{opacity:.95}
-@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
-.shake{animation:shake .45s}
-.bigBtn{display:inline-block;min-height:clamp(48px,8vh,60px);font-size:clamp(17px,3vmin,21px);font-weight:bold;background:linear-gradient(#57c96b,#2e9e4f);color:#fff;border:3px solid var(--gold);outline:2px solid var(--gold-dk);border-radius:10px;padding:clamp(8px,1.5vmin,14px) clamp(18px,3vmin,28px);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 5px 0 #14532a;margin-top:clamp(6px,1.2vmin,12px);text-shadow:1px 1px 0 rgba(0,0,0,.35)}
-.bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532a}
-#changeBtn{background:linear-gradient(#3f8cff,#1a4f9e);box-shadow:inset 0 2px 0 rgba(255,255,255,.4),0 5px 0 #0d2f66}
-#endStars{display:flex;gap:14px;justify-content:center;margin:clamp(6px,1.5vmin,14px) 0}
-#endStars svg{width:clamp(48px,10vmin,74px);height:clamp(48px,10vmin,74px)}
-#endStars .dim{opacity:.22;filter:grayscale(1)}
-.confetti{position:fixed;top:-20px;width:12px;height:12px;z-index:99;pointer-events:none}
-footer{flex:none;text-align:center;color:#b9a8ff;font-size:clamp(11px,1.8vmin,13px);margin-top:clamp(5px,1vmin,10px)}
-@media (max-width:560px){
-  #answers.three .ansBtn .ansNum{font-size:clamp(24px,7vw,32px)}
-  .hudIcon{font-size:17px}
-  .hudBox{gap:4px;padding:3px 6px}
-  .hudBtn{padding:4px 7px}
-}
-@media (orientation:portrait){#hud{gap:5px}.hudBox .lbl{letter-spacing:1px}#ribbon h1{font-size:clamp(18px,5.5vw,26px)}}
-@media (max-height:700px){
-  #app{padding:5px 10px}
-  #ribbon{padding:3px 8px}
-  #ribbon h1{font-size:clamp(19px,4vmin,26px)}
-  #hud{margin-top:5px}
-  .hudBtn{min-height:38px}
-  button.hudBtn{min-width:44px}
-  #scene{min-height:100px;margin-top:6px}
-  .panel{padding:8px 10px;margin-top:6px}
-  .panel p{font-size:12.5px;line-height:1.3}
-  #qText{font-size:clamp(18px,4.5vmin,26px);margin:3px 0 1px}
-  #visuals{font-size:clamp(19px,4.5vmin,26px);padding:3px 8px;margin:4px 0}
-  #speakBtn{min-height:56px;font-size:19px;margin:3px 0}
-  #feedback{min-height:18px;font-size:15px;margin:2px 0}
-  .ansBtn{min-height:clamp(44px,8.5vh,56px)}
-  .ansBtn.groupBtn{min-height:clamp(60px,14vh,96px)}
-  .modeBtn{min-height:clamp(60px,13vh,84px);padding:8px}
-  #endStars svg{width:46px;height:46px}
-  footer{margin-top:4px}
-}
+#hdrSpacer{flex:1}
+#game{flex:1 1 auto;min-height:0}
+#game canvas{display:block;margin:0 auto}
 </style>
 </head>
 <body>
-<div id="app">
-<header id="ribbon">
-  <h1><span class="swords" aria-hidden="true">⚔️</span> NUMBER QUEST <span class="swords" aria-hidden="true">⚔️</span></h1>
+<header id="hdr">
+  <a class="hdrBtn" href="https://abcollective.ai">🏠 Arcade</a>
+  <button class="hdrBtn hidden" id="speakBtn" aria-label="Hear the question again">🔊 Hear it again</button>
+  <span id="hdrSpacer"></span>
+  <button class="hdrBtn" id="muteBtn" aria-label="Mute or unmute sound">🔊</button>
 </header>
-<div id="hud">
-  <div class="hudBox"><span class="hudIcon" aria-hidden="true">🧰</span><span class="hudTxt"><span class="lbl">SCORE</span><span class="hudVal" id="scoreTxt">0 / 10</span></span></div>
-  <div class="hudBox"><span class="hudIcon" aria-hidden="true">🗺️</span><span class="hudTxt"><span class="lbl">QUEST</span><span class="hudVal" id="questTxt">Pick a hero!</span></span></div>
-  <div class="hudBox" id="hudCheer"><span class="hudIcon" aria-hidden="true">🐱</span><span class="hudTxt"><span class="lbl">CHEER</span><span class="hudVal" id="encourage">You can do it!</span></span></div>
-  <a class="hudBtn" href="https://abcollective.ai">🏠 Arcade</a>
-  <button class="hudBtn" id="muteBtn" aria-label="Mute or unmute sound">🔊</button>
-</div>
-
-<div id="scene" aria-hidden="true">
-  <div id="pathBand">
-    <div id="startPad"></div>
-    <div id="stones"></div>
-    <canvas class="pix" id="heroCv" width="14" height="16"></canvas>
-  </div>
-</div>
-
-<!-- MODE SELECT -->
-<section id="modePanel" class="panel">
-  <h2>Choose Your Hero!</h2>
-  <p>A brave knight must cross <b>10 stepping stones</b> to reach the castle. Every correct answer moves you one stone closer. Answer carefully — fewer mistakes means more stars! ⭐</p>
-  <div class="modeRow">
-    <button class="modeBtn" id="modeLocke"><span class="modeChar" aria-hidden="true">🦊</span><span class="modeBadge" aria-hidden="true">5</span><span class="big">Locke — Age 5</span><span class="sub">Listening games — counting pictures, hearing numbers, and spotting which side has more. No reading needed: every question is spoken aloud!</span></button>
-    <button class="modeBtn" id="modeLydia"><span class="big">🦉 Lydia — Age 8</span><span class="sub">Bigger adding &amp; taking away up to 100, times tables, sharing (division), mystery numbers and two-step quests!</span></button>
-  </div>
-</section>
-
-<!-- GAME -->
-<section id="gamePanel" class="panel hidden">
-  <div id="qProgress">STONE 1 OF 10</div>
-  <div id="qText">Question</div>
-  <button id="speakBtn" class="hidden" aria-label="Hear the question again">🔊 Hear it again</button>
-  <div id="visuals"></div>
-  <div id="feedback"></div>
-  <div id="answers"></div>
-</section>
-
-<!-- END -->
-<section id="endPanel" class="panel hidden">
-  <h2>🏰 You Reached the Castle!</h2>
-  <div id="endStars"></div>
-  <p id="endText"></p>
-  <button class="bigBtn" id="againBtn">▶ Play Again</button>
-  <button class="bigBtn" id="changeBtn">Change Hero</button>
-</section>
-
-<footer>Number Quest • A math adventure • Progress lasts for this visit only</footer>
-</div>
+<div id="game"></div>
+<script src="../lib/phaser.min.js"></script>
 <script>
 "use strict";
 /* ================= PIXEL SPRITES ================= */
-function drawSprite(cv,map,pal){
-  var ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
-  for(var y=0;y<map.length;y++){var row=map[y];
-    for(var x=0;x<row.length;x++){var c=pal[row[x]];if(!c)continue;ctx.fillStyle=c;ctx.fillRect(x,y,1,1);}}
-}
 /* Kid hero with red plume + red cape (like the reference), blue tunic, gold belt, sword */
 var HERO_MAP=[
 ".....rr.......",
@@ -209,17 +66,22 @@ var HERO_MAP=[
 "..ddd..ddd....",
 "..ddd..ddd...."];
 var HERO_PAL={r:"#e33b3b",s:"#c8cee8",f:"#ffcf9e",k:"#141b3d",b:"#2e7ad6",g:"#ffd93b",w:"#e8ecff",d:"#5a3a1a",c:"#c1272d"};
-drawSprite(document.getElementById("heroCv"),HERO_MAP,HERO_PAL);
-function starSVG(filled){
-  return '<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><polygon points="12,1 15,8 22,9 17,14 18,22 12,18 6,22 7,14 2,9 9,8" fill="'+(filled?"#ffd93b":"#888")+'" stroke="#7a3c00" stroke-width="1.6"/></svg>';
+function drawSpriteCanvas(cv,map,pal){
+  var ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
+  for(var y=0;y<map.length;y++){var row=map[y];
+    for(var x=0;x<row.length;x++){var c=pal[row[x]];if(!c)continue;ctx.fillStyle=c;ctx.fillRect(x,y,1,1);}}
 }
-/* stones: start pad (hero position 0) + 10 stones across the grass band.
-   Stone i (0-based) left edge = 12 + i*8.55 % of scene width. */
-var STONE_LEFT=function(i){return 12+i*8.55;};
-var stonesEl=document.getElementById("stones"),stoneDivs=[];
-for(var si=0;si<10;si++){var sd=document.createElement("div");sd.className="stone";sd.style.left=STONE_LEFT(si)+"%";stonesEl.appendChild(sd);stoneDivs.push(sd);}
-/* hero left % for run progress q (0..10): q=0 -> start pad, q>=1 -> stone q-1 */
-function heroLeft(q){return q<=0?2.1:(STONE_LEFT(q-1)+0.3);}
+function starCanvas(filled){
+  var cv=document.createElement("canvas");cv.width=96;cv.height=96;
+  var ctx=cv.getContext("2d");
+  var pts=[[48,4],[60,32],[88,36],[68,56],[72,88],[48,72],[24,88],[28,56],[8,36],[36,32]];
+  ctx.beginPath();
+  for(var i=0;i<pts.length;i++){if(i===0)ctx.moveTo(pts[i][0],pts[i][1]);else ctx.lineTo(pts[i][0],pts[i][1]);}
+  ctx.closePath();
+  ctx.fillStyle=filled?"#ffd93b":"#888888";ctx.fill();
+  ctx.lineWidth=5;ctx.strokeStyle="#7a3c00";ctx.stroke();
+  return cv;
+}
 /* ================= HELPERS / STATE ================= */
 function $(id){return document.getElementById(id);}
 function rnd(n){return Math.floor(Math.random()*n);}
@@ -239,7 +101,7 @@ function speak(text){
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
-function dotsHTML(n){var s="";for(var i=0;i<n;i++)s+="●";return '<span class="dotPat" aria-hidden="true">'+s+"</span>";}
+function dotsStr(n){var s="";for(var i=0;i<n;i++)s+="●";return s;}
 var CHEERS=["Great job!","Super work!","You are a star!","Brilliant!","Way to go, hero!","Fantastic counting!","The castle cheers for you!"];
 var CHEERS_LOCKE=["Go, Locke!","Locke is a star!","Go, Locke, go!","Great job!","Super work!","You are a star!","Brilliant!","Fantastic counting!","The castle cheers for you!"];
 var CHEERS_LYDIA=["Go, Lydia!","Lydia is a star!","Brain power, Lydia!","Great job!","Super work!","Brilliant!","Way to go, hero!","The castle cheers for you!"];
@@ -312,6 +174,7 @@ $("muteBtn").addEventListener("click",function(){
   if(AC&&masterGain)masterGain.gain.value=muted?0:0.2;
   if(!muted){initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");}
 });
+$("speakBtn").addEventListener("click",function(){if(state.prompt)speak(state.prompt);});
 /* ================= QUESTIONS ================= */
 var LOCKE_OBJECTS=[
   {name:"apple",plural:"apples",emoji:"🍎"},
@@ -330,170 +193,457 @@ function genLocke(){
   var type=pick(["count","hear","more","after"]);
   var obj=pick(LOCKE_OBJECTS);
   if(type==="count"){var n=1+rnd(10);
-    return {text:obj.emoji+" ?",spoken:"How many "+obj.plural+" do you see?",visual:dots(obj.emoji,n),answer:n,choices:choicesFor(n,3,[-2,-1,1,2,3]),choiceKind:"count"};}
+    return {text:obj.emoji+" ?",spoken:"How many "+obj.plural+" do you see?",visual:{kind:"text",str:dots(obj.emoji,n)},answer:n,choices:choicesFor(n,3,[-2,-1,1,2,3]),choiceKind:"count"};}
   if(type==="hear"){var t=rnd(11);
-    return {text:"🔊 ?",spoken:"Tap the number "+numWord(t)+".",visual:'<span class="hearBig">🔊 👂</span>',answer:t,choices:choicesFor(t,3,[-2,-1,1,2,3]),choiceKind:"dots"};}
+    return {text:"🔊 ?",spoken:"Tap the number "+numWord(t)+".",visual:{kind:"big",str:"🔊 👂"},answer:t,choices:choicesFor(t,3,[-2,-1,1,2,3]),choiceKind:"dots"};}
   if(type==="more"){
     var a=1+rnd(10),b=a;
     while(Math.abs(a-b)<2){b=1+rnd(10);}
     var ans=Math.max(a,b);
-    return {text:obj.emoji+" 👀 ?",spoken:"Which side has more "+obj.plural+"? Tap the side with more.",visual:'<span class="hearBig">👀</span>',answer:ans,choices:[a,b],choiceKind:"groups",groupVisuals:[dots(obj.emoji,a),dots(obj.emoji,b)]};
-  }
+    return {text:obj.emoji+" 👀 ?",spoken:"Which side has more "+obj.plural+"? Tap the side with more.",visual:{kind:"big",str:"👀"},answer:ans,choices:[a,b],choiceKind:"groups",groupVisuals:[dots(obj.emoji,a),dots(obj.emoji,b)]};}
   /* after */
-  var g=rnd(10),ans2=g+1,line='<span class="numLine">';
-  for(var i=0;i<=10;i++){
-    if(i===ans2)line+='<span class="numStone qm">?</span>';
-    else line+='<span class="numStone'+(i===g?" hl":"")+'">'+i+"</span>";
-  }
-  line+="</span>";
-  return {text:g+" → ?",spoken:"What number comes after "+numWord(g)+"?",visual:line,answer:ans2,choices:choicesFor(ans2,3,[-2,-1,1,2,3]),choiceKind:"after"};
+  var g=rnd(10),ans2=g+1;
+  return {text:g+" → ?",spoken:"What number comes after "+numWord(g)+"?",visual:{kind:"numberline",given:g,answerPos:ans2},answer:ans2,choices:choicesFor(ans2,3,[-2,-1,1,2,3]),choiceKind:"after"};
 }
 function genLydia(){
   var type=pick(["add","sub","mult","div","missing","twostep","mult","add"]);
   if(type==="add"){var a=12+rnd(78),b=11+rnd(79);
-    return {text:a+" + "+b+" = ?",visual:"",answer:a+b,choices:choicesFor(a+b,4,[-10,-2,-1,1,2,10])};}
+    return {text:a+" + "+b+" = ?",visual:null,answer:a+b,choices:choicesFor(a+b,4,[-10,-2,-1,1,2,10])};}
   if(type==="sub"){var a2=25+rnd(70),b2=11+rnd(a2-10);
-    return {text:a2+" − "+b2+" = ?",visual:"",answer:a2-b2,choices:choicesFor(a2-b2,4,[-10,-2,-1,1,2,10])};}
+    return {text:a2+" − "+b2+" = ?",visual:null,answer:a2-b2,choices:choicesFor(a2-b2,4,[-10,-2,-1,1,2,10])};}
   if(type==="mult"){var m1=2+rnd(8),m2=2+rnd(8);
-    return {text:m1+" × "+m2+" = ?",visual:"",answer:m1*m2,choices:choicesFor(m1*m2,4,[-9,-m2,-1,1,m1,m2,9])};}
+    return {text:m1+" × "+m2+" = ?",visual:null,answer:m1*m2,choices:choicesFor(m1*m2,4,[-9,-m2,-1,1,m1,m2,9])};}
   if(type==="div"){var dv=2+rnd(8),q=2+rnd(8),dd=dv*q;
-    return {text:dd+" ÷ "+dv+" = ?",visual:"",answer:q,choices:choicesFor(q,4,[-2,-1,1,2,3])};}
+    return {text:dd+" ÷ "+dv+" = ?",visual:null,answer:q,choices:choicesFor(q,4,[-2,-1,1,2,3])};}
   if(type==="missing"){var f=2+rnd(8),qq=2+rnd(8),prod=f*qq;
-    return {text:f+" × ? = "+prod,visual:"",answer:qq,choices:choicesFor(qq,4,[-2,-1,1,2,3])};}
+    return {text:f+" × ? = "+prod,visual:null,answer:qq,choices:choicesFor(qq,4,[-2,-1,1,2,3])};}
   /* two-step */
   if(Math.random()<0.5){var t1=2+rnd(7),t2=2+rnd(7),t3=1+rnd(12),ans=t1*t2+t3;
-    return {text:t1+" × "+t2+" + "+t3+" = ?",visual:"First do "+t1+" × "+t2+", then add "+t3+".",answer:ans,choices:choicesFor(ans,4,[-5,-2,-1,1,2,5])};}
+    return {text:t1+" × "+t2+" + "+t3+" = ?",visual:{kind:"text",str:"First do "+t1+" × "+t2+", then add "+t3+"."},answer:ans,choices:choicesFor(ans,4,[-5,-2,-1,1,2,5])};}
   var s1=15+rnd(40),s2=5+rnd(20),s3=3+rnd(12),ans2=s1+s2-s3;
-  return {text:s1+" + "+s2+" − "+s3+" = ?",visual:"First add, then take away.",answer:ans2,choices:choicesFor(ans2,4,[-10,-2,-1,1,2,10])};
+  return {text:s1+" + "+s2+" − "+s3+" = ?",visual:{kind:"text",str:"First add, then take away."},answer:ans2,choices:choicesFor(ans2,4,[-10,-2,-1,1,2,10])};
 }
-/* ================= GAME FLOW ================= */
-function updateHUD(){
-  $("scoreTxt").textContent=state.score+" / 10";
-  $("questTxt").textContent=state.mode?("Stone "+Math.min(state.q+1,10)+" of 10"):"Pick a hero!";
+/* ================= PHASER GAME ================= */
+var FONT="Verdana, Geneva, Arial, sans-serif";
+var GOLD=0xf2b134,GOLD_LT="#ffd93b",GOLD_DK=0x6e4a0c;
+/* Layout (1280x800 design space) */
+var SCENE_X=20,SCENE_Y=148,SCENE_W=1240,SCENE_H=296;
+var PANEL_X=20,PANEL_Y=456,PANEL_W=1240,PANEL_H=332;
+/* stones: start pad (hero position 0) + 10 stones across the grass band.
+   Stone i (0-based) left edge = 12 + i*8.55 % of scene width (as in the original). */
+function stoneCenterX(i){return SCENE_X+SCENE_W*((12+i*8.55+3.7)/100);}
+function startPadX(){return SCENE_X+SCENE_W*((1.8+3.7)/100);}
+function stoneY(){return SCENE_Y+SCENE_H*0.80;}
+function heroX(q){return q<=0?startPadX():stoneCenterX(q-1);}
+function txt(scene,x,y,str,size,color,opts){
+  var st={fontFamily:FONT,fontSize:size+"px",fontStyle:"bold",color:color||"#ffffff",
+    stroke:"#000000",strokeThickness:Math.max(2,Math.round(size/9))};
+  if(opts)for(var k in opts)st[k]=opts[k];
+  var t=scene.add.text(x,y,str,st);
+  return t;
 }
-function updatePath(){
-  stoneDivs.forEach(function(sd,i){
-    sd.classList.toggle("done",i<state.q);
-    sd.classList.toggle("next",i===state.q&&state.q<10);
-    sd.textContent=(state.mode==="lydia")?String(i+1):"";
-  });
-  $("heroCv").style.left=heroLeft(state.q)+"%";
+function drawPanel(g,x,y,w,h,fill){
+  g.clear();
+  g.lineStyle(2,GOLD_DK,1);g.strokeRoundedRect(x-3,y-3,w+6,h+6,12);
+  g.fillStyle(fill,1);g.fillRoundedRect(x,y,w,h,10);
+  g.lineStyle(3,GOLD,1);g.strokeRoundedRect(x,y,w,h,10);
+  g.lineStyle(2,0xffe9a8,0.5);g.strokeRoundedRect(x+4,y+4,w-8,h-8,8);
 }
-function startGame(mode){
-  initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");
-  cancelSpeech();
-  state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA)};
-  $("modePanel").classList.add("hidden");$("endPanel").classList.add("hidden");$("gamePanel").classList.remove("hidden");
-  $("speakBtn").classList.toggle("hidden",mode!=="locke");
-  $("encourage").textContent=mode==="locke"?"Go, Locke! 🦊":"Go, Lydia! 🦉";
-  if(mode==="locke"){state.justWelcomed=true;speak("Locke mode! Let's play!");}
-  updateHUD();updatePath();nextQuestion();
+/* Chunky two-tone button. Container is centred on (x,y); graphics drawn around 0,0. */
+function drawBtnBg(g,w,h,style){
+  g.clear();
+  var fill=style.fill,hi=style.hi,line=style.line!==undefined?style.line:GOLD;
+  g.fillStyle(0x000000,0.4);g.fillRoundedRect(-w/2+3,-h/2+6,w,h,12);
+  g.fillStyle(fill,1);g.fillRoundedRect(-w/2,-h/2,w,h,12);
+  if(hi!==null&&hi!==undefined){g.fillStyle(hi,1);g.fillRoundedRect(-w/2,-h/2,w,h/2,12);g.fillRect(-w/2,0,w,2);}
+  g.lineStyle(3,line,1);g.strokeRoundedRect(-w/2,-h/2,w,h,12);
+  g.lineStyle(2,GOLD_DK,1);g.strokeRoundedRect(-w/2-3,-h/2-3,w+6,h+6,14);
 }
-$("speakBtn").addEventListener("click",function(){if(state.prompt)speak(state.prompt);});
-function nextQuestion(){
-  cancelSpeech();
-  if(state.q>=10){endGame();return;}
-  state.attempts=0;state.locked=false;
-  var qu=state.mode==="locke"?genLocke():genLydia();
-  state.answer=qu.answer;
-  state.prompt=qu.spoken||"";
-  $("qProgress").textContent="STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes;
-  $("qText").textContent=qu.text;
-  $("visuals").innerHTML=qu.visual||"";
-  $("feedback").textContent="";$("feedback").className="";
-  var box=$("answers");box.innerHTML="";
-  box.classList.toggle("three",qu.choices.length===3);
-  qu.choices.forEach(function(c,idx){
-    var b=document.createElement("button");b.className="ansBtn";b.dataset.value=c;
+var BTN_BLUE={fill:0x1f6fe0,hi:0x57a8ff};
+var BTN_GREEN={fill:0x2e9e4f,hi:0x57c96b};
+var BTN_RED={fill:0xd63a3a,hi:0xff8a8a};
+var BTN_CORRECT={fill:0x2e9e4f,hi:0x7be382};
+var BTN_MODE_BLUE={fill:0x173a75,hi:0x2e7ad6};
+var BTN_MODE_PURPLE={fill:0x4c1d96,hi:0x7a3fd1};
+function makeButton(scene,x,y,w,h,style,onTap){
+  var c=scene.add.container(x,y);
+  var g=scene.add.graphics();drawBtnBg(g,w,h,style);c.add(g);
+  var zone=scene.add.zone(0,0,w,h).setInteractive({useHandCursor:true});c.add(zone);
+  var btn={container:c,graphics:g,w:w,h:h,style:style,enabled:true,
+    setStyle:function(s){this.style=s;drawBtnBg(this.graphics,this.w,this.h,s);},
+    setEnabled:function(on){this.enabled=on;zone.disableInteractive();if(on)zone.setInteractive({useHandCursor:true});}};
+  zone.on("pointerdown",function(){if(!btn.enabled)return;scene.tweens.add({targets:c,scaleX:0.95,scaleY:0.95,duration:60});});
+  zone.on("pointerup",function(){if(!btn.enabled)return;scene.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80});if(onTap)onTap();});
+  zone.on("pointerout",function(){scene.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80});});
+  return btn;
+}
+
+class NumberQuest extends Phaser.Scene{
+  constructor(){super("NumberQuest");}
+  preload(){
+    this.load.image("scenery","scenery.jpg");
+  }
+  create(){
+    var self=this;
+    /* --- generated textures --- */
+    var heroCv=document.createElement("canvas");heroCv.width=14;heroCv.height=16;
+    drawSpriteCanvas(heroCv,HERO_MAP,HERO_PAL);
+    this.textures.addCanvas("hero",heroCv);
+    this.textures.get("hero").setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.textures.addCanvas("star-on",starCanvas(true));
+    this.textures.addCanvas("star-off",starCanvas(false));
+    var confColors=[0xffd93b,0xe33b3b,0x2e7ad6,0x57d95e,0xff8ac2,0xffffff];
+    this.confettiKeys=[];
+    confColors.forEach(function(col,i){
+      var g=self.make.graphics({x:0,y:0},false);
+      g.fillStyle(col,1);g.fillRect(0,0,12,12);
+      var key="confetti"+i;g.generateTexture(key,12,12);g.destroy();
+      self.confettiKeys.push(key);
+    });
+
+    /* --- title banner --- */
+    var bannerG=this.add.graphics();
+    bannerG.lineStyle(2,GOLD_DK,1);bannerG.strokeRoundedRect(17,7,1246,66,10);
+    bannerG.fillStyle(0xb01a2a,1);bannerG.fillRoundedRect(20,10,1240,60,8);
+    bannerG.fillStyle(0x660c18,1);bannerG.fillRoundedRect(20,40,1240,30,8);bannerG.fillRect(20,32,1240,16);
+    bannerG.lineStyle(3,GOLD,1);bannerG.strokeRoundedRect(20,10,1240,60,8);
+    txt(this,640,40,"⚔️ NUMBER QUEST ⚔️",38,GOLD_LT,{stroke:"#9a6414",strokeThickness:5}).setOrigin(0.5);
+
+    /* --- HUD row --- */
+    this.scoreText=this.hudBox(20,"🧰","SCORE","0 / 10",386);
+    this.questText=this.hudBox(422,"🗺️","QUEST","Pick a hero!",386);
+    this.cheerText=this.hudBox(824,"🐱","CHEER","You can do it!",436);
+    this.cheerText.setColor(GOLD_LT);
+
+    /* --- scene band --- */
+    var img=this.add.image(SCENE_X+SCENE_W/2,SCENE_Y+SCENE_H/2,"scenery");
+    var coverScale=Math.max(SCENE_W/img.width,SCENE_H/img.height);
+    img.setScale(coverScale);
+    var maskG=this.make.graphics({x:0,y:0},false);
+    maskG.fillStyle(0xffffff,1);maskG.fillRect(SCENE_X,SCENE_Y,SCENE_W,SCENE_H);
+    img.setMask(maskG.createGeometryMask());
+    var frameG=this.add.graphics();
+    frameG.lineStyle(2,GOLD_DK,1);frameG.strokeRoundedRect(SCENE_X-5,SCENE_Y-5,SCENE_W+10,SCENE_H+10,12);
+    frameG.lineStyle(4,GOLD,1);frameG.strokeRoundedRect(SCENE_X,SCENE_Y,SCENE_W,SCENE_H,10);
+    frameG.lineStyle(2,0xffe9a8,0.8);frameG.strokeRoundedRect(SCENE_X+5,SCENE_Y+5,SCENE_W-10,SCENE_H-10,8);
+    /* stones + start pad */
+    this.stoneGlow=this.add.graphics();
+    this.tweens.add({targets:this.stoneGlow,alpha:0.35,duration:650,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+    this.stonesG=this.add.graphics();
+    this.stoneNumTexts=[];
+    for(var i=0;i<10;i++){
+      var st=txt(this,stoneCenterX(i),stoneY(),"",17,"#4a4a66",{stroke:"#ffffff",strokeThickness:2});
+      st.setOrigin(0.5);this.stoneNumTexts.push(st);
+    }
+    /* hero */
+    this.hero=this.add.image(heroX(0),stoneY()+16,"hero").setOrigin(0.5,1);
+    this.hero.setDisplaySize(64,74);
+
+    /* --- screens (containers inside the question panel area) --- */
+    this.modeScreen=this.add.container(0,0);
+    this.gameScreen=this.add.container(0,0);
+    this.endScreen=this.add.container(0,0);
+    this.buildModeScreen();
+    this.buildEndScreen();
+    this.gameScreen.setVisible(false);
+    this.endScreen.setVisible(false);
+    this.currentScreen=this.modeScreen;
+    this.qDyn=null;
+    this.answerBtns=[];
+    this.updateHUD();this.updatePath();
+  }
+  hudBox(x,icon,label,value,w){
+    var g=this.add.graphics();drawPanel(g,x,82,w,54,0x173a75);
+    txt(this,x+16,109,icon,26,"#ffffff",{strokeThickness:0}).setOrigin(0,0.5);
+    txt(this,x+56,96,label,11,"#bfe0ff",{strokeThickness:0});
+    var v=txt(this,x+56,120,value,19,"#ffffff");
+    v.setOrigin(0,0.5);
+    return v;
+  }
+  panelBase(container){
+    var g=this.add.graphics();drawPanel(g,PANEL_X,PANEL_Y,PANEL_W,PANEL_H,0x1a123f);
+    container.add(g);
+  }
+  showScreen(target){
+    var prev=this.currentScreen;
+    if(prev===target)return;
+    this.currentScreen=target;
+    target.setVisible(true);target.setAlpha(0);target.y=16;
+    this.tweens.add({targets:target,alpha:1,y:0,duration:220,ease:"Quad.easeOut"});
+    if(prev){
+      this.tweens.add({targets:prev,alpha:0,duration:160,onComplete:function(){prev.setVisible(false);prev.setAlpha(1);}});
+    }
+  }
+  /* ---------- mode select ---------- */
+  buildModeScreen(){
+    var self=this,c=this.modeScreen;
+    this.panelBase(c);
+    var h=txt(this,640,486,"Choose Your Hero!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
+    var p=txt(this,640,524,"A brave knight must cross 10 stepping stones to reach the castle. Every correct answer moves you one stone closer. Answer carefully — fewer mistakes means more stars! ⭐",17,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1140}});
+    p.setOrigin(0.5,0);c.add(p);
+    /* Locke button */
+    var lb=makeButton(this,330,672,580,168,BTN_MODE_BLUE,function(){self.startGame("locke");});
+    c.add(lb.container);
+    var fox=txt(this,0,0,"🦊",54,"#ffffff",{strokeThickness:0});fox.setOrigin(0.5);fox.setPosition(-238,0);lb.container.add(fox);
+    var badgeG=this.add.graphics();
+    badgeG.fillStyle(0xffd93b,1);badgeG.fillCircle(-168,0,29);
+    badgeG.lineStyle(3,0xffffff,1);badgeG.strokeCircle(-168,0,29);
+    lb.container.add(badgeG);
+    var badgeT=txt(this,0,0,"5",34,"#7a3c00",{strokeThickness:0});badgeT.setOrigin(0.5);badgeT.setPosition(-168,0);lb.container.add(badgeT);
+    var lt=txt(this,0,0,"Locke — Age 5",25,"#ffffff");lt.setOrigin(0,0);lt.setPosition(-118,-66);lb.container.add(lt);
+    var ls=txt(this,0,0,"Listening games — counting pictures, hearing numbers, and spotting which side has more. No reading needed: every question is spoken aloud!",15,"#ffffff",{strokeThickness:2,wordWrap:{width:392}});
+    ls.setOrigin(0,0);ls.setPosition(-118,-28);lb.container.add(ls);
+    /* Lydia button */
+    var yb=makeButton(this,950,672,580,168,BTN_MODE_PURPLE,function(){self.startGame("lydia");});
+    c.add(yb.container);
+    var owl=txt(this,0,0,"🦉",54,"#ffffff",{strokeThickness:0});owl.setOrigin(0.5);owl.setPosition(-238,0);yb.container.add(owl);
+    var yt=txt(this,0,0,"Lydia — Age 8",25,"#ffffff");yt.setOrigin(0,0);yt.setPosition(-168,-66);yb.container.add(yt);
+    var ys=txt(this,0,0,"Bigger adding & taking away up to 100, times tables, sharing (division), mystery numbers and two-step quests!",15,"#ffffff",{strokeThickness:2,wordWrap:{width:440}});
+    ys.setOrigin(0,0);ys.setPosition(-168,-28);yb.container.add(ys);
+  }
+  /* ---------- end screen ---------- */
+  buildEndScreen(){
+    var self=this,c=this.endScreen;
+    this.panelBase(c);
+    var h=txt(this,640,484,"🏰 You Reached the Castle!",28,GOLD_LT,{stroke:"#7a3c00",strokeThickness:4});h.setOrigin(0.5,0);c.add(h);
+    this.endStars=[];
+    for(var i=0;i<3;i++){
+      var s=this.add.image(640+(i-1)*96,574,"star-off");s.setDisplaySize(76,76);c.add(s);this.endStars.push(s);
+    }
+    this.endText=txt(this,640,626,"",18,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1100}});
+    this.endText.setOrigin(0.5,0);c.add(this.endText);
+    var again=makeButton(this,478,724,300,58,BTN_GREEN,function(){sfx("click");self.startGame(state.mode||"locke");});
+    c.add(again.container);
+    var at=txt(this,0,0,"▶ Play Again",20,"#ffffff");at.setOrigin(0.5);again.container.add(at);
+    var change=makeButton(this,802,724,300,58,BTN_BLUE,function(){
+      sfx("click");cancelSpeech();
+      state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null};
+      $("speakBtn").classList.add("hidden");
+      self.showScreen(self.modeScreen);
+      self.updateHUD();self.updatePath();
+    });
+    c.add(change.container);
+    var ct=txt(this,0,0,"Change Hero",20,"#ffffff");ct.setOrigin(0.5);change.container.add(ct);
+  }
+  /* ---------- HUD / path ---------- */
+  updateHUD(){
+    this.scoreText.setText(state.score+" / 10");
+    this.questText.setText(state.mode?("Stone "+Math.min(state.q+1,10)+" of 10"):"Pick a hero!");
+  }
+  drawStones(){
+    var g=this.stonesG;g.clear();
+    /* start pad */
+    var px=startPadX(),py=stoneY();
+    g.fillStyle(0xa86f0a,1);g.fillEllipse(px,py,96,54);
+    g.fillStyle(0xffd93b,1);g.fillEllipse(px,py-2,90,48);
+    g.fillStyle(0xfff3b0,1);g.fillEllipse(px,py-7,58,28);
+    for(var i=0;i<10;i++){
+      var x=stoneCenterX(i),y=stoneY(),done=i<state.q;
+      g.fillStyle(0x000000,0.3);g.fillEllipse(x,y+4,96,52);
+      if(done){g.fillStyle(0x8a5a08,1);g.fillEllipse(x,y,94,52);g.fillStyle(0xf2b134,1);g.fillEllipse(x,y-2,88,46);g.fillStyle(0xffe97a,1);g.fillEllipse(x,y-7,56,26);}
+      else{g.fillStyle(0x5d5d78,1);g.fillEllipse(x,y,94,52);g.fillStyle(0xb9b9cf,1);g.fillEllipse(x,y-2,88,46);g.fillStyle(0xececf4,1);g.fillEllipse(x,y-7,56,26);}
+    }
+    /* glow on the next stone */
+    var gl=this.stoneGlow;gl.clear();
+    if(state.q<10){
+      var nx=stoneCenterX(state.q),ny=stoneY();
+      gl.lineStyle(4,0xffffff,0.95);gl.strokeEllipse(nx,ny,102,58);
+      gl.lineStyle(3,GOLD,0.9);gl.strokeEllipse(nx,ny,110,64);
+    }
+    for(var j=0;j<10;j++){
+      this.stoneNumTexts[j].setText(state.mode==="lydia"?String(j+1):"");
+    }
+  }
+  updatePath(){
+    this.drawStones();
+    this.hero.x=heroX(state.q);
+    this.hero.y=stoneY()+16;
+  }
+  moveHero(){
+    var self=this;
+    var targetX=heroX(state.q),baseY=stoneY()+16;
+    this.hero.y=baseY;
+    this.tweens.add({targets:this.hero,x:targetX,duration:650,ease:"Linear"});
+    this.tweens.add({targets:this.hero,y:baseY-52,duration:325,ease:"Quad.easeOut",yoyo:true,hold:0,
+      onComplete:function(){self.hero.y=baseY;}});
+    this.drawStones();
+  }
+  /* ---------- game flow ---------- */
+  startGame(mode){
+    initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");
+    cancelSpeech();
+    state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:(mode==="locke"?CHEERS_LOCKE:CHEERS_LYDIA)};
+    $("speakBtn").classList.toggle("hidden",mode!=="locke");
+    this.cheerText.setText(mode==="locke"?"Go, Locke! 🦊":"Go, Lydia! 🦉");
+    if(mode==="locke"){state.justWelcomed=true;speak("Locke mode! Let's play!");}
+    this.showScreen(this.gameScreen);
+    this.updateHUD();this.updatePath();this.nextQuestion();
+  }
+  nextQuestion(){
+    var self=this;
+    cancelSpeech();
+    if(state.q>=10){this.endGame();return;}
+    state.attempts=0;state.locked=false;
+    var qu=state.mode==="locke"?genLocke():genLydia();
+    state.answer=qu.answer;
+    state.prompt=qu.spoken||"";
+    /* rebuild the dynamic question area */
+    if(this.qDyn)this.qDyn.destroy();
+    var c=this.add.container(0,0);this.gameScreen.add(c);this.qDyn=c;
+    var bg=this.add.graphics();drawPanel(bg,PANEL_X,PANEL_Y,PANEL_W,PANEL_H,0x1a123f);c.add(bg);
+    /* progress pill */
+    var pg=this.add.graphics();
+    pg.fillStyle(0x171038,1);pg.fillRoundedRect(430,466,420,32,16);
+    pg.lineStyle(2,GOLD,1);pg.strokeRoundedRect(430,466,420,32,16);
+    c.add(pg);
+    this.progressText=txt(this,640,482,"⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜",14,"#ffffff",{strokeThickness:2});
+    this.progressText.setOrigin(0.5);c.add(this.progressText);
+    /* question text */
+    var qt=txt(this,640,530,qu.text,38,"#ffffff",{strokeThickness:4});qt.setOrigin(0.5);c.add(qt);
+    /* visuals */
+    if(qu.visual){
+      var vg=this.add.graphics();
+      vg.fillStyle(0x0a0828,0.55);vg.fillRoundedRect(70,556,1140,64,8);
+      vg.lineStyle(2,GOLD,0.65);vg.strokeRoundedRect(70,556,1140,64,8);
+      c.add(vg);
+      if(qu.visual.kind==="numberline"){
+        this.drawNumberLine(c,qu.visual);
+      }else{
+        var vt=txt(this,640,588,qu.visual.str,qu.visual.kind==="big"?52:30,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:1100}});
+        vt.setOrigin(0.5);c.add(vt);
+      }
+    }
+    /* feedback */
+    this.feedbackText=txt(this,640,646,"",21,"#ffffff",{strokeThickness:2});this.feedbackText.setOrigin(0.5);c.add(this.feedbackText);
+    /* answers */
+    this.answerBtns=[];
+    var n=qu.choices.length;
+    var positions=[];
     if(qu.choiceKind==="groups"){
-      b.classList.add("groupBtn");
-      b.innerHTML=qu.groupVisuals[idx];
-      b.setAttribute("aria-label","Group of "+c);
-    }else if(qu.choiceKind==="dots"||qu.choiceKind==="after"){
-      b.innerHTML='<span class="ansNum">'+c+"</span>"+dotsHTML(c);
+      positions=[{x:330,y:716,w:580,h:104},{x:950,y:716,w:580,h:104}];
+    }else if(n===3){
+      positions=[{x:640-413,y:716,w:393,h:104},{x:640,y:716,w:393,h:104},{x:640+413,y:716,w:393,h:104}];
     }else{
-      b.textContent=c;
+      positions=[{x:330,y:688,w:580,h:48},{x:950,y:688,w:580,h:48},{x:330,y:746,w:580,h:48},{x:950,y:746,w:580,h:48}];
     }
-    b.addEventListener("click",function(){answerTap(b,c);});
-    box.appendChild(b);
-  });
-  updateHUD();updatePath();
-  if(state.mode==="locke"&&state.prompt){
-    if(state.justWelcomed){
-      state.justWelcomed=false;
-      var p=state.prompt;
-      setTimeout(function(){if(state.mode==="locke"&&state.prompt===p)speak(p);},1900);
-    }else{
-      speak(state.prompt);
-    }
-  }
-}
-function answerTap(btn,val){
-  if(state.locked)return;
-  cancelSpeech();
-  if(val===state.answer){
-    state.locked=true;state.score++;sfx("correct");
-    btn.classList.add("correct");
-    var msg=pick(state.cheers||CHEERS);$("feedback").textContent="✅ "+msg;$("feedback").className="good";
-    if(state.mode==="locke")speak("Great job!");
-    $("encourage").textContent=msg;
-    Array.prototype.forEach.call($("answers").children,function(x){x.disabled=true;});
-    state.q++;updateHUD();updatePath();
-    var hero=$("heroCv");hero.classList.remove("hop");void hero.offsetWidth;hero.classList.add("hop");
-    setTimeout(nextQuestion,1050);
-  }else{
-    state.mistakes++;state.attempts++;sfx("wrong");
-    btn.classList.add("wrong");btn.disabled=true;
-    var panel=$("gamePanel");panel.classList.remove("shake");void panel.offsetWidth;panel.classList.add("shake");
-    if(state.attempts>=2){
-      state.locked=true;
-      $("feedback").textContent="💡 The answer was "+state.answer+". On we go, hero!";$("feedback").className="bad";
-      if(state.mode==="locke")speak("The answer was "+numWord(state.answer)+".");
-      Array.prototype.forEach.call($("answers").children,function(x){x.disabled=true;if(parseInt(x.dataset.value,10)===state.answer)x.classList.add("correct");});
-      state.q++;updateHUD();updatePath();
-      setTimeout(nextQuestion,1700);
-    }else{
-      $("feedback").textContent="🌈 Try again! You can do it!";$("feedback").className="bad";
-      if(state.mode==="locke")speak("Try again!");
-      $("qProgress").textContent="STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes;
+    qu.choices.forEach(function(val,idx){
+      var pos=positions[idx];
+      var btn=makeButton(self,pos.x,pos.y,pos.w,pos.h,BTN_BLUE,function(){self.answerTap(btn,val);});
+      btn.value=val;
+      c.add(btn.container);
+      if(qu.choiceKind==="groups"){
+        var gt=txt(self,0,0,qu.groupVisuals[idx],28,"#ffffff",{strokeThickness:2,align:"center",wordWrap:{width:pos.w-30}});
+        gt.setOrigin(0.5);btn.container.add(gt);
+      }else if(qu.choiceKind==="dots"||qu.choiceKind==="after"){
+        var num=txt(self,0,0,String(val),pos.h>60?40:30,"#ffffff");num.setOrigin(0.5);num.setPosition(0,-14);btn.container.add(num);
+        var dp=txt(self,0,0,dotsStr(val),11,"#ffe9a8",{strokeThickness:0,align:"center",wordWrap:{width:110}});
+        dp.setOrigin(0.5);dp.setPosition(0,22);btn.container.add(dp);
+      }else if(n===4){
+        var t4=txt(self,0,0,String(val),26,"#ffffff");t4.setOrigin(0.5);btn.container.add(t4);
+      }else{
+        var tn=txt(self,0,0,String(val),40,"#ffffff");tn.setOrigin(0.5);btn.container.add(tn);
+      }
+      self.answerBtns.push(btn);
+    });
+    this.updateHUD();this.drawStones();
+    if(state.mode==="locke"&&state.prompt){
+      if(state.justWelcomed){
+        state.justWelcomed=false;
+        var p=state.prompt;
+        setTimeout(function(){if(state.mode==="locke"&&state.prompt===p)speak(p);},1900);
+      }else{
+        speak(state.prompt);
+      }
     }
   }
-}
-function confettiBurst(){
-  var colors=["#ffd93b","#e33b3b","#2e7ad6","#57d95e","#ff8ac2","#fff"];
-  for(var i=0;i<90;i++){
-    var c=document.createElement("div");c.className="confetti";
-    c.style.left=(Math.random()*100)+"vw";c.style.background=pick(colors);
-    c.style.transform="rotate("+(rnd(360))+"deg)";
-    document.body.appendChild(c);
-    (function(el){
-      var fall=600+Math.random()*500,drift=(Math.random()*120-60);
-      el.animate([{transform:"translate(0,0) rotate(0deg)",opacity:1},{transform:"translate("+drift+"px,"+fall+"px) rotate("+(360+rnd(360))+"deg)",opacity:0.9}],{duration:1800+Math.random()*1400,easing:"cubic-bezier(.2,.7,.4,1)",fill:"forwards"});
-      setTimeout(function(){el.remove();},3400);
-    })(c);
+  drawNumberLine(c,vis){
+    var g=this.add.graphics();c.add(g);
+    var totalW=11*46, startX=640-totalW/2+23, cy=588;
+    for(var i=0;i<=10;i++){
+      var x=startX+i*46;
+      if(i===vis.answerPos){g.fillStyle(0x57d95e,1);g.fillCircle(x,cy,18);g.lineStyle(2,0xffffff,1);g.strokeCircle(x,cy,18);}
+      else if(i===vis.given){g.fillStyle(0xffd93b,1);g.fillCircle(x,cy,18);g.lineStyle(2,0xb35c00,1);g.strokeCircle(x,cy,18);g.lineStyle(3,0xffffff,0.9);g.strokeCircle(x,cy,21);}
+      else{g.fillStyle(0xd8d8e8,1);g.fillCircle(x,cy,18);g.lineStyle(2,0x6a6a88,1);g.strokeCircle(x,cy,18);}
+      var label=(i===vis.answerPos)?"?":String(i);
+      var col=(i===vis.answerPos)?"#0b3d10":(i===vis.given?"#7a3c00":"#555555");
+      var t=txt(this,x,cy,label,17,col,{strokeThickness:0});t.setOrigin(0.5);c.add(t);
+    }
+  }
+  setFeedback(msg,good){
+    this.feedbackText.setText(msg);
+    this.feedbackText.setColor(good?"#7dff8a":"#ffb3b3");
+  }
+  answerTap(btn,val){
+    var self=this;
+    if(state.locked)return;
+    cancelSpeech();
+    if(val===state.answer){
+      state.locked=true;state.score++;sfx("correct");
+      btn.setStyle(BTN_CORRECT);
+      var msg=pick(state.cheers||CHEERS);
+      this.setFeedback("✅ "+msg,true);
+      if(state.mode==="locke")speak("Great job!");
+      this.cheerText.setText(msg);
+      this.answerBtns.forEach(function(b){b.setEnabled(false);});
+      state.q++;this.updateHUD();this.moveHero();
+      setTimeout(function(){self.nextQuestion();},1050);
+    }else{
+      state.mistakes++;state.attempts++;sfx("wrong");
+      btn.setStyle(BTN_RED);btn.setEnabled(false);
+      var sx=this.gameScreen.x;
+      this.tweens.add({targets:this.gameScreen,x:sx-9,duration:55,yoyo:true,repeat:3,onComplete:function(){self.gameScreen.x=sx;}});
+      if(state.attempts>=2){
+        state.locked=true;
+        this.setFeedback("💡 The answer was "+state.answer+". On we go, hero!",false);
+        if(state.mode==="locke")speak("The answer was "+numWord(state.answer)+".");
+        this.answerBtns.forEach(function(b){b.setEnabled(false);if(b.value===state.answer)b.setStyle(BTN_CORRECT);});
+        state.q++;this.updateHUD();this.moveHero();
+        setTimeout(function(){self.nextQuestion();},1700);
+      }else{
+        this.setFeedback("🌈 Try again! You can do it!",false);
+        if(state.mode==="locke")speak("Try again!");
+        this.progressText.setText("⚜ STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes+" ⚜");
+      }
+    }
+  }
+  confettiBurst(){
+    var self=this;
+    this.confettiKeys.forEach(function(key){
+      var emitter=self.add.particles(640,120,key,{
+        speed:{min:120,max:420},angle:{min:20,max:160},gravityY:320,
+        lifespan:{min:1400,max:2800},scale:{min:0.7,max:1.3},rotate:{min:0,max:360},
+        emitting:false
+      });
+      emitter.explode(18,640,110);
+      self.time.delayedCall(3200,function(){emitter.destroy();});
+    });
+  }
+  endGame(){
+    $("speakBtn").classList.add("hidden");
+    state.q=10;this.updatePath();
+    var stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
+    for(var i=0;i<3;i++)this.endStars[i].setTexture(i<stars?"star-on":"star-off");
+    this.endText.setText("You scored "+state.score+" out of 10 and made "+state.mistakes+" mistake"+(state.mistakes===1?"":"s")+".\n"+
+      (stars===3?"⭐⭐⭐ PERFECT QUEST! Not a single mistake — amazing!":stars===2?"⭐⭐ Great questing, hero! Almost perfect!":"⭐ You made it to the castle! Play again and hunt for more stars!"));
+    this.questText.setText("Castle reached! 🏰");
+    this.cheerText.setText("Hooray! 🎉");
+    this.showScreen(this.endScreen);
+    if(state.mode==="locke")speak("You did it! You reached the castle!");
+    sfx("win");this.confettiBurst();
+    var self=this;
+    this.time.delayedCall(500,function(){self.confettiBurst();});
   }
 }
-function endGame(){
-  $("gamePanel").classList.add("hidden");$("endPanel").classList.remove("hidden");
-  state.q=10;updatePath();
-  var stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
-  var html="";for(var i=0;i<3;i++)html+='<span class="'+(i<stars?"":"dim")+'">'+starSVG(i<stars)+"</span>";
-  $("endStars").innerHTML=html;
-  $("endText").innerHTML="You scored <b>"+state.score+" out of 10</b> and made <b>"+state.mistakes+" mistake"+(state.mistakes===1?"":"s")+"</b>.<br>"+
-    (stars===3?"⭐⭐⭐ PERFECT QUEST! Not a single mistake — amazing!":stars===2?"⭐⭐ Great questing, hero! Almost perfect!":"⭐ You made it to the castle! Play again and hunt for more stars!");
-  $("questTxt").textContent="Castle reached! 🏰";$("encourage").textContent="Hooray! 🎉";
-  if(state.mode==="locke")speak("You did it! You reached the castle!");
-  sfx("win");confettiBurst();setTimeout(confettiBurst,500);
-}
-$("modeLocke").addEventListener("click",function(){startGame("locke");});
-$("modeLydia").addEventListener("click",function(){startGame("lydia");});
-$("againBtn").addEventListener("click",function(){sfx("click");startGame(state.mode||"locke");});
-$("changeBtn").addEventListener("click",function(){
-  sfx("click");cancelSpeech();state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false,prompt:"",justWelcomed:false,cheers:null};
-  $("endPanel").classList.add("hidden");$("gamePanel").classList.add("hidden");$("modePanel").classList.remove("hidden");
-  updateHUD();updatePath();
+
+new Phaser.Game({
+  type:Phaser.AUTO,
+  width:1280,
+  height:800,
+  parent:"game",
+  backgroundColor:"#171338",
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  scene:[NumberQuest]
 });
-updateHUD();updatePath();
 </script>
 </body>
 </html>

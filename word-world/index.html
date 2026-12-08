@@ -39,94 +39,14 @@ header{
 .hud{margin-left:auto;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .hud-box{background:var(--navy2);border:3px solid #fff;box-shadow:inset 0 0 0 3px var(--navy);padding:8px 12px;font-weight:900;font-size:17px;min-height:48px;display:flex;align-items:center;gap:6px}
 #musicBtn{min-width:60px;min-height:56px;font-size:26px;background:var(--yellow);border:4px solid #000;box-shadow:3px 3px 0 #000;border-radius:6px}
-#scene{flex:none;width:100%;height:clamp(36px,9vh,90px);display:block;image-rendering:pixelated;background:transparent}
-main{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden;width:100%;max-width:980px;margin:0 auto;padding:clamp(6px,1.5vh,14px) 14px clamp(6px,1.5vh,14px);position:relative;z-index:2}
-.dialogue{
-  background:var(--navy);border:5px solid #fff;outline:4px solid var(--navy);
-  box-shadow:0 0 0 8px #fff inset,0 10px 0 rgba(0,0,0,.25);
-  padding:clamp(10px,2.2vh,22px) clamp(10px,2vmin,18px);margin:clamp(6px,1.5vh,16px) 0;text-align:center;
-  overflow:hidden;min-height:0;
-}
-.dialogue h2{margin:4px 0 clamp(4px,1vh,10px);font-size:clamp(22px,5vw,38px);color:#fff;text-shadow:3px 3px 0 #000,5px 5px 0 rgba(0,0,0,.4)}
-.dialogue p{font-size:clamp(15px,2.4vh,19px);line-height:1.4}
-.big-emoji{font-size:clamp(44px,11vh,92px);line-height:1.1;display:block;margin:clamp(2px,0.8vh,6px) 0}
-.hint{font-size:clamp(15px,2.4vh,20px);font-style:italic;color:var(--cyan);min-height:clamp(18px,3.5vh,28px)}
-.mode-row{display:flex;gap:clamp(10px,2vmin,18px);justify-content:center;flex-wrap:wrap;margin-top:clamp(8px,1.8vh,16px)}
-.mode-btn{
-  min-width:240px;min-height:clamp(84px,16vh,120px);padding:clamp(10px,2vh,20px);font-size:clamp(22px,4vh,28px);font-weight:900;color:#101840;
-  border:5px solid #000;box-shadow:6px 6px 0 #000;border-radius:8px;
-}
-.mode-btn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
-.mode-locke{background:var(--green)} .mode-lydia{background:var(--pink)}
-.mode-btn small{display:block;font-size:16px;font-weight:700;margin-top:8px}
-.cards{display:flex;gap:clamp(8px,1.8vmin,14px);justify-content:center;flex-wrap:wrap;margin-top:clamp(8px,1.8vh,14px)}
-.card{
-  min-width:150px;min-height:clamp(96px,20vh,150px);flex:1;max-width:240px;padding:clamp(8px,1.8vh,16px) 10px;
-  background:#fff;color:#101840;border:5px solid #000;box-shadow:5px 5px 0 #000;border-radius:8px;
-  font-size:24px;font-weight:900;
-}
-.card .pic{font-size:clamp(40px,9vh,68px);display:block;margin-bottom:clamp(2px,0.8vh,8px)}
-.card:active{transform:scale(.97)}
-.locke-pic-card{min-height:clamp(110px,24vh,170px)}
-.locke-pic-card .pic{font-size:clamp(64px,14vh,104px);margin-bottom:0}
-.locke-icon{font-size:clamp(44px,10vh,68px);display:block;line-height:1}
-.locke-age{display:inline-flex;align-items:center;justify-content:center;min-width:1.7em;min-height:1.7em;padding:2px 8px;background:#101840;color:#fff;border:4px solid #000;border-radius:50%;font-size:1.1em;vertical-align:middle}
-.letter-big{font-size:clamp(56px,15vh,110px);font-weight:900;color:var(--yellow);text-shadow:4px 0 0 #7a3b00,-4px 0 0 #7a3b00,0 4px 0 #7a3b00,0 -4px 0 #7a3b00,7px 7px 0 #000;line-height:1}
-.tiles{display:flex;gap:clamp(8px,1.8vmin,14px);justify-content:center;flex-wrap:wrap;margin-top:clamp(8px,1.8vh,14px)}
-.tile{
-  width:clamp(64px,13vh,96px);height:clamp(64px,13vh,96px);min-width:64px;min-height:64px;font-size:clamp(36px,7vh,52px);font-weight:900;color:#101840;
-  background:var(--yellow);border:5px solid #000;box-shadow:inset -6px -6px 0 #d9a400,inset 6px 6px 0 #fff3a0,5px 5px 0 #000;
-}
-.slots{display:flex;gap:10px;justify-content:center;margin:clamp(8px,2vh,18px) 0;flex-wrap:wrap}
-.slot{
-  width:clamp(52px,10vh,72px);height:clamp(56px,11vh,80px);min-width:52px;min-height:56px;font-size:clamp(30px,6vh,44px);font-weight:900;color:#fff;
-  background:#26327a;border:4px solid #fff;box-shadow:inset 0 0 0 3px #101840;display:flex;align-items:center;justify-content:center;
-}
-.slot.filled{background:#ff9f2e;color:#101840;border-color:#000}
-.bank{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;max-width:640px;margin:0 auto}
-.bank-btn{
-  width:clamp(48px,9vh,64px);height:clamp(48px,9vh,64px);min-width:48px;min-height:48px;font-size:clamp(24px,4.5vh,32px);font-weight:900;color:#101840;
-  background:#fff;border:4px solid #000;box-shadow:inset -4px -4px 0 #b8c6ff,4px 4px 0 #000;border-radius:4px;
-}
-.bank-btn:disabled{opacity:.28;box-shadow:none;background:#aaa;color:#555}
-.word-opt{
-  display:block;width:100%;max-width:520px;margin:clamp(6px,1.4vh,12px) auto;min-height:clamp(48px,9vh,68px);padding:clamp(8px,1.6vh,14px);
-  font-size:clamp(20px,4vh,28px);font-weight:900;letter-spacing:2px;background:#fff;color:#101840;border:5px solid #000;box-shadow:5px 5px 0 #000;
-}
-.word-opt.correct{background:var(--green)} .word-opt.wrong{background:#ff7a7a}
-#feedback{min-height:clamp(26px,5.5vh,44px);font-size:clamp(17px,3.4vh,24px);font-weight:900;color:var(--yellow);text-align:center;padding:clamp(3px,0.8vh,8px)}
-#progress{text-align:center;font-weight:900;font-size:clamp(14px,2.6vh,18px);color:#101840;background:#fff;border:4px solid #000;display:inline-block;padding:4px 12px;box-shadow:3px 3px 0 #000}
-.progress-wrap{flex:none;text-align:center;margin-top:clamp(2px,0.8vh,8px)}
-.shake{animation:shake .35s}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.pop{animation:pop .35s}
-@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-.primary{
-  min-width:220px;min-height:clamp(48px,9vh,64px);padding:clamp(8px,1.6vh,14px) 22px;font-size:clamp(18px,3.6vh,24px);font-weight:900;background:var(--yellow);color:#101840;
-  border:5px solid #000;box-shadow:5px 5px 0 #000;border-radius:6px;margin-top:clamp(8px,1.8vh,14px);
-}
-.confetti{position:fixed;top:-20px;width:14px;height:18px;z-index:50;pointer-events:none;animation:fall linear forwards}
-@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
-.burst-star{position:fixed;z-index:51;pointer-events:none;animation:burst 1s ease-out forwards}
-@keyframes burst{to{transform:translate(var(--dx),var(--dy)) scale(.3) rotate(120deg);opacity:0}}
-.hidden{display:none!important}
-.speak-btn{min-width:72px;min-height:clamp(48px,9vh,64px);font-size:clamp(28px,5vh,38px);background:var(--cyan);border:4px solid #000;box-shadow:3px 3px 0 #000;border-radius:6px;margin-top:clamp(4px,1vh,8px);padding:6px 14px}
-footer{flex:none;text-align:center;color:#08204a;font-weight:700;padding:4px 8px;font-size:13px;line-height:1.2}
-@media(max-width:560px){.card{min-width:100px}}
+#game{flex:1 1 auto;min-height:0;width:100%;position:relative}
+#game canvas{display:block}
 @media(max-height:700px){
-  footer{display:none}
-  #scene{height:clamp(24px,6vh,48px)}
   header{padding-top:3px;padding-bottom:3px}
   .pixel-title{font-size:clamp(20px,4vh,28px)}
   .arcade-link{min-height:40px;padding:6px 10px;font-size:15px}
   .hud-box{min-height:36px;padding:4px 8px;font-size:14px}
   #musicBtn{min-height:40px;min-width:48px;font-size:20px}
-  main{padding-top:4px;padding-bottom:4px}
-  .dialogue{padding:8px 10px;margin:4px 0}
-  .dialogue p{line-height:1.25}
-  .mode-btn small{margin-top:4px}
-  #feedback{padding:2px}
-  .slots{margin:6px 0}
 }
 </style>
 </head>
@@ -150,52 +70,9 @@ footer{flex:none;text-align:center;color:#08204a;font-weight:700;padding:4px 8px
   </div>
 </header>
 
-<!-- Pixel scenery: sun, clouds, rolling hills -->
-<svg id="scene" viewBox="0 0 320 72" preserveAspectRatio="none" shape-rendering="crispEdges" aria-hidden="true">
-  <!-- sun -->
-  <rect x="282" y="6" width="24" height="24" fill="#ffd93b"/><rect x="278" y="10" width="32" height="16" fill="#ffd93b"/><rect x="286" y="2" width="16" height="32" fill="#ffd93b"/><rect x="290" y="12" width="3" height="3" fill="#101840"/><rect x="299" y="12" width="3" height="3" fill="#101840"/><rect x="292" y="20" width="8" height="2" fill="#101840"/>
-  <!-- clouds -->
-  <g fill="#ffffff"><rect x="18" y="10" width="36" height="8"/><rect x="26" y="4" width="20" height="8"/><rect x="120" y="16" width="42" height="8"/><rect x="132" y="10" width="18" height="8"/><rect x="210" y="6" width="30" height="7"/><rect x="218" y="1" width="14" height="6"/></g>
-  <!-- hills -->
-  <rect x="0" y="52" width="320" height="20" fill="#2fbf4a"/>
-  <rect x="0" y="52" width="70" height="6" fill="#2fbf4a"/><rect x="20" y="46" width="50" height="8" fill="#2fbf4a"/>
-  <rect x="110" y="44" width="90" height="10" fill="#35d957"/><rect x="130" y="38" width="50" height="8" fill="#35d957"/>
-  <rect x="240" y="47" width="80" height="7" fill="#2fbf4a"/>
-  <rect x="0" y="66" width="320" height="6" fill="#1f9d38"/>
-  <rect x="30" y="56" width="6" height="6" fill="#ff6b9d"/><rect x="150" y="58" width="6" height="6" fill="#ffd93b"/><rect x="260" y="58" width="6" height="6" fill="#fff"/>
-</svg>
+<div id="game"></div>
 
-<main>
-  <div class="progress-wrap"><span id="progress">Choose a player!</span></div>
-  <div id="feedback" role="status" aria-live="polite">Welcome to Word World! Pick who is playing. 🌈</div>
-
-  <!-- MODE SELECT -->
-  <section id="screen-mode" class="dialogue">
-    <span class="big-emoji">📖✨</span>
-    <h2>Who is playing?</h2>
-    <p>Tap your name to start a 10-round word adventure!</p>
-    <div class="mode-row">
-      <button class="mode-btn mode-locke" id="btnLocke"><span class="locke-icon" aria-hidden="true">🦁</span>Locke <span class="locke-age" aria-label="age 5">5</span><small>For parents: listen &amp; tap — no reading needed</small></button>
-      <button class="mode-btn mode-lydia" id="btnLydia">🚀 Lydia (8)<small>Big spelling challenges</small></button>
-    </div>
-  </section>
-
-  <!-- GAME -->
-  <section id="screen-game" class="dialogue hidden">
-    <div id="gameArea"></div>
-  </section>
-
-  <!-- END -->
-  <section id="screen-end" class="dialogue hidden">
-    <h2>🎉 You Did It! 🎉</h2>
-    <div id="endStars" style="display:flex;justify-content:center;gap:10px;margin:14px 0"></div>
-    <p id="endText" style="font-size:22px"></p>
-    <button class="primary" id="playAgainBtn">▶ Play Again</button>
-    <button class="primary" id="changePlayerBtn" style="background:#3be8ff">Change Player</button>
-  </section>
-</main>
-<footer>Made for Locke &amp; Lydia • Word World • abcollective Arcade</footer>
-
+<script src="../lib/phaser.min.js"></script>
 <script>
 "use strict";
 // ---------- Data ----------
@@ -312,15 +189,28 @@ $("musicBtn").addEventListener("click",()=>{
   try{ localStorage.setItem("wordworld_muted",muted?"1":"0"); }catch(e){}
 });
 try{ if(localStorage.getItem("wordworld_muted")==="1"){muted=true;$("musicBtn").textContent="🔇";} }catch(e){}
+
 // ---------- Game State ----------
 let state={mode:null,round:0,score:0,mistakes:0,rounds:[],attempts:0,builder:null,prompt:"",greet:false};
+let S=null; // Phaser scene, set in create()
 function speakPrompt(){
   // Re-speak (or first-speak) the current round's prompt.
   if(state.greet){ const p=state.prompt; state.greet=false; setTimeout(()=>speak(p),1800); }
   else speak(state.prompt);
 }
-function feedback(msg){ $("feedback").textContent=msg; }
-function show(id){ ["screen-mode","screen-game","screen-end"].forEach(x=>$(x).classList.toggle("hidden",x!==id)); }
+function feedback(msg){ if(S&&S.feedbackText) S.feedbackText.setText(msg); }
+function setProgress(msg){ if(S&&S.progressText) S.progressText.setText(msg); }
+function show(name){
+  if(!S) return;
+  const map={"screen-mode":S.modeScreen,"screen-game":S.gameScreen,"screen-end":S.endScreen};
+  Object.keys(map).forEach(k=>{
+    const c=map[k]; if(!c) return;
+    if(k===name){
+      c.setVisible(true); c.setAlpha(0); c.y+=24;
+      S.tweens.add({targets:c,alpha:1,y:c.y-24,duration:260,ease:"Quad.easeOut"});
+    } else c.setVisible(false);
+  });
+}
 function buildRounds(mode){
   let rounds=[];
   if(mode==="locke"){
@@ -349,7 +239,7 @@ function startGame(mode){
 function nextRound(){
   state.attempts=0;
   if(state.round>=state.rounds.length){ endGame(); return; }
-  $("progress").textContent=`Round ${state.round+1} of ${state.rounds.length} • ${state.mode==="locke"?"Locke":"Lydia"} Mode`;
+  setProgress(`Round ${state.round+1} of ${state.rounds.length} • ${state.mode==="locke"?"Locke":"Lydia"} Mode`);
   const r=state.rounds[state.round];
   if(r.type==="letter") renderLockeLetter(r.item);
   else if(r.type==="sound") renderLockeSound(r.item);
@@ -358,86 +248,146 @@ function nextRound(){
   else if(r.type==="choose") renderChoose(r.item);
 }
 function advance(delay){ setTimeout(()=>{ state.round++; nextRound(); },delay||900); }
-function handleCorrect(points){
+function popEl(el){
+  if(!el||!S) return;
+  S.tweens.add({targets:el,scaleX:1.12,scaleY:1.12,duration:170,yoyo:true,ease:"Quad.easeOut"});
+}
+function shakeEl(el){
+  if(!el||!S) return;
+  const bx=el.x;
+  S.tweens.add({targets:el,duration:350,onComplete:()=>{el.x=bx;},
+    keyframes:[{x:bx-8,duration:90},{x:bx+8,duration:170},{x:bx,duration:90}]});
+}
+function handleCorrect(points,el){
   state.score+=points||10; $("score").textContent=state.score; updateStarHud();
   feedback(CHEERS[Math.floor(Math.random()*CHEERS.length)]); sfxCorrect(); speak("Great job!");
+  popEl(el);
   advance(1100);
 }
 function handleWrong(el,revealFn){
   state.mistakes++; state.attempts++; sfxWrong();
-  if(el){ el.classList.remove("shake"); void el.offsetWidth; el.classList.add("shake"); }
+  shakeEl(el);
   if(state.attempts>=2){ feedback("That's okay! Let's look together. 💛"); if(revealFn) revealFn(); advance(2200); }
   else feedback("Try again! You can do it! 💪");
+}
+// ---------- Phaser display helpers ----------
+const FONT="Verdana, Geneva, Arial, sans-serif";
+function txt(x,y,str,style){
+  const t=S.add.text(x,y,str,Object.assign({fontFamily:FONT,fontStyle:"bold",color:"#ffffff"},style||{}));
+  t.setOrigin(0.5,0.5); return t;
+}
+// Chunky kid button: shadow + rounded rect + black border. Returns a container
+// with .setFill(color), .onTap(fn), .setEnabled(bool).
+function chunky(x,y,w,h,fill,opts){
+  opts=opts||{};
+  const c=S.add.container(x,y);
+  const g=S.add.graphics(); c.add(g);
+  const draw=(col)=>{
+    g.clear();
+    g.fillStyle(0x000000,1); g.fillRoundedRect(-w/2+5,-h/2+5,w,h,8);
+    g.fillStyle(col,1); g.fillRoundedRect(-w/2,-h/2,w,h,8);
+    if(opts.innerLight){ g.fillStyle(0xfff3a0,1); g.fillRoundedRect(-w/2+8,-h/2+8,w-16,Math.min(16,h/3),6); g.fillStyle(0xd9a400,1); g.fillRoundedRect(-w/2+8,h/2-24,w-16,16,6); }
+    g.lineStyle(5,0x000000,1); g.strokeRoundedRect(-w/2,-h/2,w,h,8);
+  };
+  draw(fill);
+  const zone=S.add.zone(0,0,w,h).setInteractive({useHandCursor:true}); c.add(zone);
+  c.setFill=(col)=>draw(col);
+  c.tapFn=null;
+  c.onTap=(fn)=>{ c.tapFn=fn; };
+  c.setEnabled=(on)=>{ if(on) zone.setInteractive({useHandCursor:true}); else zone.disableInteractive(); };
+  zone.on("pointerdown",()=>{ S.tweens.add({targets:c,scaleX:0.95,scaleY:0.95,duration:60}); });
+  zone.on("pointerup",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); if(c.tapFn) c.tapFn(); });
+  zone.on("pointerout",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); });
+  return c;
+}
+function clearGame(){ if(S&&S.gameScreen) S.gameScreen.removeAll(true); }
+function addSpeakBtn(parent,y){
+  const b=chunky(640,y,120,72,0x3be8ff);
+  const t=txt(0,0,"🔊",{fontSize:"38px"}); b.add(t); b.bringToTop(t);
+  b.onTap(()=>{ initAudio(); speak(state.prompt); });
+  parent.add(b); return b;
 }
 // --- Locke: spoken listening/matching rounds (no reading required) ---
 function lockeLetterTiles(item){
   const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
   return shuffle([item.l,...others.map(o=>o.l)]);
 }
-function wireLockeTiles(item){
-  $("speakBtn").onclick=()=>{initAudio();speak(state.prompt);};
-  document.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{
-    const letter=b.dataset.l;
-    if(letter===item.l){ speak(letter); handleCorrect(10); }
-    else{
-      speak(letter);
-      handleWrong(b,()=>{
-        document.querySelectorAll(".tile").forEach(c=>{if(c.dataset.l===item.l)c.style.background="#3ddc5a";});
-        feedback(`The letter was ${item.l}!`);
-        speak(`The letter was ${item.l}`);
-      });
-    }
+function lockeTilesRow(item,parent,y){
+  const opts=lockeLetterTiles(item);
+  const tiles=[];
+  const gap=150, startX=640-(opts.length-1)*gap/2;
+  opts.forEach((l,i)=>{
+    const tile=chunky(startX+i*gap,y,120,120,0xffd93b,{innerLight:true});
+    const t=txt(0,0,l,{fontSize:"58px",color:"#101840"}); tile.add(t); tile.bringToTop(t);
+    tile.letter=l; tiles.push(tile); parent.add(tile);
+    tile.onTap(()=>{
+      const letter=l;
+      if(letter===item.l){ speak(letter); handleCorrect(10,tile); }
+      else{
+        speak(letter);
+        handleWrong(tile,()=>{
+          tiles.forEach(c=>{ if(c.letter===item.l) c.setFill(0x3ddc5a); });
+          feedback(`The letter was ${item.l}!`);
+          speak(`The letter was ${item.l}`);
+        });
+      }
+    });
   });
+  return tiles;
 }
 // a) Letter: big letter shown; find the matching letter tile by ear/sight.
 function renderLockeLetter(item){
   state.prompt=`Find the letter ${item.l}.`;
-  const opts=lockeLetterTiles(item);
-  $("gameArea").innerHTML=`
-    <div class="letter-big">${item.l}</div>
-    <button class="speak-btn" id="speakBtn" aria-label="Hear it again">🔊</button>
-    <div class="tiles">${opts.map(l=>`<button class="tile" data-l="${l}">${l}</button>`).join("")}</div>`;
+  clearGame();
+  const big=txt(640,330,item.l,{fontSize:"150px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:10,shadow:{offsetX:7,offsetY:7,color:"#000000",fill:true}});
+  S.gameScreen.add(big);
+  addSpeakBtn(S.gameScreen,478);
+  lockeTilesRow(item,S.gameScreen,610);
   speakPrompt();
-  wireLockeTiles(item);
 }
 // b) Sound: picture only (no printed word); which letter does it start with?
 function renderLockeSound(item){
   const word=item.w.charAt(0)+item.w.slice(1).toLowerCase();
   state.prompt=`${word}. What sound does ${word.toLowerCase()} start with?`;
-  const opts=lockeLetterTiles(item);
-  $("gameArea").innerHTML=`
-    <span class="big-emoji">${item.e}</span>
-    <button class="speak-btn" id="speakBtn" aria-label="Hear it again">🔊</button>
-    <div class="tiles">${opts.map(l=>`<button class="tile" data-l="${l}">${l}</button>`).join("")}</div>`;
+  clearGame();
+  const pic=txt(640,322,item.e,{fontSize:"130px"});
+  S.gameScreen.add(pic);
+  addSpeakBtn(S.gameScreen,478);
+  lockeTilesRow(item,S.gameScreen,610);
   speakPrompt();
-  wireLockeTiles(item);
 }
 // c) Picture: spoken word; tap the matching picture (picture only, no word label).
 function renderLockePicture(item){
   state.prompt=`Tap the ${item.w.toLowerCase()}.`;
   const others=pick(LETTER_WORDS.filter(x=>x.l!==item.l),2);
   const opts=shuffle([item,...others]);
-  $("gameArea").innerHTML=`
-    <button class="speak-btn" id="speakBtn" aria-label="Hear it again">🔊</button>
-    <div class="cards">${opts.map(o=>`<button class="card locke-pic-card" data-l="${o.l}" data-w="${o.w}" aria-label="${o.w.charAt(0)+o.w.slice(1).toLowerCase()}"><span class="pic">${o.e}</span></button>`).join("")}</div>`;
-  speakPrompt();
-  $("speakBtn").onclick=()=>{initAudio();speak(state.prompt);};
-  document.querySelectorAll(".card").forEach(b=>b.onclick=()=>{
-    const word=b.dataset.w.charAt(0)+b.dataset.w.slice(1).toLowerCase();
-    if(b.dataset.l===item.l){ speak(word); setTimeout(()=>handleCorrect(10),650); }
-    else{
-      speak(word);
-      handleWrong(b,()=>{
-        document.querySelectorAll(".card").forEach(c=>{if(c.dataset.l===item.l)c.style.background="#3ddc5a";});
-        feedback(`It was the ${item.w.toLowerCase()}!`);
-        speak(`It was the ${item.w.toLowerCase()}`);
-      });
-    }
+  clearGame();
+  addSpeakBtn(S.gameScreen,300);
+  const cards=[];
+  const gap=350, startX=640-(opts.length-1)*gap/2;
+  opts.forEach((o,i)=>{
+    const card=chunky(startX+i*gap,540,310,240,0xffffff);
+    const pic=txt(0,0,o.e,{fontSize:"120px"}); card.add(pic); card.bringToTop(pic);
+    card.itemL=o.l; cards.push(card); S.gameScreen.add(card);
+    card.onTap(()=>{
+      const word=o.w.charAt(0)+o.w.slice(1).toLowerCase();
+      if(o.l===item.l){ speak(word); setTimeout(()=>handleCorrect(10,card),650); }
+      else{
+        speak(word);
+        handleWrong(card,()=>{
+          cards.forEach(c=>{ if(c.itemL===item.l) c.setFill(0x3ddc5a); });
+          feedback(`It was the ${item.w.toLowerCase()}!`);
+          speak(`It was the ${item.w.toLowerCase()}`);
+        });
+      }
+    });
   });
+  speakPrompt();
 }
+
 // --- Builder (Lydia spelling only; never used in Locke mode) ---
+let builderLayer=null, builderBankBtns=[];
 function renderBuilder(word,emoji,hint,isBig){
-  const displayWord=isBig?word:word; // slots hide letters; word shown only on reveal
   let decoys=[];
   const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   while(decoys.length< (isBig?2:3)){
@@ -449,29 +399,53 @@ function renderBuilder(word,emoji,hint,isBig){
   bank.forEach((b,i)=>b.id=i);
   state.builder={word,slots:Array(word.length).fill(null),bank,isBig};
   speak(isBig?("Build the word. Hint: "+hint):("Build the word "+word.toLowerCase()));
-  $("gameArea").innerHTML=`
-    <span class="big-emoji">${emoji}</span>
-    ${hint?`<div class="hint">💡 ${hint}</div>`:`<p style="font-size:20px;margin:4px">Build the word for this picture!</p>`}
-    <div class="slots" id="slots"></div>
-    <div class="bank" id="bank"></div>
-    <p style="font-size:15px;opacity:.85">Tap letters to build • Tap a placed letter to take it back</p>`;
+  clearGame();
+  const pic=txt(640,268,emoji,{fontSize:"84px"}); S.gameScreen.add(pic);
+  if(hint){
+    const h=txt(640,338,"💡 "+hint,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold"}); S.gameScreen.add(h);
+  } else {
+    const p=txt(640,338,"Build the word for this picture!",{fontSize:"24px"}); S.gameScreen.add(p);
+  }
+  builderLayer=S.add.container(0,0); S.gameScreen.add(builderLayer);
+  const note=txt(640,672,"Tap letters to build • Tap a placed letter to take it back",{fontSize:"19px",color:"#cdd6ff"});
+  S.gameScreen.add(note);
   drawBuilder();
 }
 function drawBuilder(){
-  const b=state.builder; if(!b)return;
-  $("slots").innerHTML=b.slots.map((s,i)=>`<button class="slot ${s?"filled":""}" data-slot="${i}">${s?s.ch:""}</button>`).join("");
-  $("bank").innerHTML=b.bank.map(item=>{
-    const used=b.slots.some(s=>s&&s.bankId===item.id);
-    return `<button class="bank-btn" data-bank="${item.id}" ${used?"disabled":""}>${item.ch}</button>`;
-  }).join("");
-  document.querySelectorAll(".slot").forEach(el=>el.onclick=()=>{
-    const i=+el.dataset.slot; if(!b.slots[i])return;
-    b.slots[i]=null; sfxTick(); drawBuilder();
+  const b=state.builder; if(!b||!builderLayer)return;
+  builderLayer.removeAll(true); builderBankBtns=[];
+  // Slots row
+  const sw=76, sgap=10, totalW=b.slots.length*sw+(b.slots.length-1)*sgap;
+  const sx=640-totalW/2+sw/2;
+  b.slots.forEach((s,i)=>{
+    const slot=S.add.container(sx+i*(sw+sgap),440);
+    const g=S.add.graphics();
+    if(s){ g.fillStyle(0xff9f2e,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0x000000,1); g.strokeRect(-sw/2,-42,sw,84); }
+    else { g.fillStyle(0x26327a,1); g.fillRect(-sw/2,-42,sw,84); g.lineStyle(4,0xffffff,1); g.strokeRect(-sw/2,-42,sw,84); g.lineStyle(3,0x101840,1); g.strokeRect(-sw/2+5,-42+5,sw-10,84-10); }
+    slot.add(g);
+    if(s){
+      const t=txt(0,0,s.ch,{fontSize:"44px",color:"#101840"}); slot.add(t);
+      const zone=S.add.zone(0,0,sw,84).setInteractive({useHandCursor:true}); slot.add(zone);
+      zone.on("pointerup",()=>{ b.slots[i]=null; sfxTick(); drawBuilder(); });
+    }
+    builderLayer.add(slot);
   });
-  document.querySelectorAll(".bank-btn").forEach(el=>el.onclick=()=>{
-    const item=b.bank.find(x=>x.id===+el.dataset.bank); if(!item)return;
-    const idx=b.slots.findIndex(s=>!s); if(idx===-1)return;
-    b.slots[idx]={ch:item.ch,bankId:item.id}; sfxTick(); drawBuilder(); checkBuilder();
+  // Letter bank — wrap into rows of up to 8
+  const bw=68, bgap=10, perRow=8;
+  b.bank.forEach((item,idx)=>{
+    const row=Math.floor(idx/perRow), col=idx%perRow;
+    const inRow=Math.min(perRow,b.bank.length-row*perRow);
+    const rowW=inRow*bw+(inRow-1)*bgap;
+    const x=640-rowW/2+bw/2+col*(bw+bgap), y=548+row*82;
+    const used=b.slots.some(s=>s&&s.bankId===item.id);
+    const btn=chunky(x,y,bw,bw,0xffffff);
+    const t=txt(0,0,item.ch,{fontSize:"32px",color:"#101840"}); btn.add(t); btn.bringToTop(t);
+    if(used){ btn.setAlpha(0.28); btn.setEnabled(false); }
+    else btn.onTap(()=>{
+      const idx2=b.slots.findIndex(s=>!s); if(idx2===-1)return;
+      b.slots[idx2]={ch:item.ch,bankId:item.id}; sfxTick(); drawBuilder(); checkBuilder();
+    });
+    builderBankBtns.push(btn); builderLayer.add(btn);
   });
 }
 function checkBuilder(){
@@ -479,11 +453,11 @@ function checkBuilder(){
   const built=b.slots.map(s=>s.ch).join("");
   if(built===b.word){ handleCorrect(15); }
   else{
-    handleWrong($("slots"),()=>{
+    handleWrong(builderLayer,()=>{
       feedback(`The word was ${b.word} — ${b.word.split("").join("-")} !`);
       speak(b.word.toLowerCase());
       b.slots=b.word.split("").map((ch,i)=>({ch,bankId:-1-i})); drawBuilder();
-      document.querySelectorAll(".bank-btn").forEach(x=>x.disabled=true);
+      builderBankBtns.forEach(x=>{ x.setEnabled(false); x.setAlpha(0.28); });
     });
     if(state.attempts<2){ // clear for another try
       setTimeout(()=>{ if(state.builder===b){ b.slots=Array(b.word.length).fill(null); drawBuilder(); } },450);
@@ -493,44 +467,162 @@ function checkBuilder(){
 // --- Lydia: choose correct spelling ---
 function renderChoose(item){
   const opts=shuffle([item.w,...item.wrong]);
-  $("gameArea").innerHTML=`
-    <span class="big-emoji">${item.e}</span>
-    <div class="hint">💡 ${item.h}</div>
-    <h2>Which word is spelled right?</h2>
-    <div>${opts.map(w=>`<button class="word-opt" data-w="${w}">${w}</button>`).join("")}</div>`;
-  speak("Which word is spelled right?");
-  document.querySelectorAll(".word-opt").forEach(b=>b.onclick=()=>{
-    if(b.dataset.w===item.w){ b.classList.add("correct"); handleCorrect(10); }
-    else { b.classList.add("wrong"); handleWrong(b,()=>{document.querySelectorAll(".word-opt").forEach(c=>{if(c.dataset.w===item.w)c.classList.add("correct");}); feedback(`The right spelling is “${item.w}”!`);}); }
+  clearGame();
+  const pic=txt(640,262,item.e,{fontSize:"84px"}); S.gameScreen.add(pic);
+  const h=txt(640,326,"💡 "+item.h,{fontSize:"26px",color:"#3be8ff",fontStyle:"italic bold"}); S.gameScreen.add(h);
+  const head=txt(640,382,"Which word is spelled right?",{fontSize:"36px",stroke:"#000000",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}});
+  S.gameScreen.add(head);
+  const btns=[];
+  opts.forEach((w,i)=>{
+    const btn=chunky(640,462+i*92,560,72,0xffffff);
+    const t=txt(0,0,w,{fontSize:"30px",color:"#101840"}); t.setLetterSpacing&&t.setLetterSpacing(2); btn.add(t); btn.bringToTop(t);
+    btn.word=w; btns.push(btn); S.gameScreen.add(btn);
+    btn.onTap(()=>{
+      if(w===item.w){ btn.setFill(0x3ddc5a); handleCorrect(10,btn); }
+      else { btn.setFill(0xff7a7a); handleWrong(btn,()=>{ btns.forEach(c=>{ if(c.word===item.w) c.setFill(0x3ddc5a); }); feedback(`The right spelling is “${item.w}”!`); }); }
+    });
   });
+  speak("Which word is spelled right?");
 }
 // --- End ---
 function endGame(){
   show("screen-end"); sfxWin(); speak("You did it! Great reading!");
   const stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
-  $("endStars").innerHTML=[0,1,2].map(i=>starSVG(72,i<stars)).join("");
-  $("endText").innerHTML=`You scored <b>${state.score}</b> points!<br>${stars===3?"Perfect — no mistakes! 🏆":stars===2?"Great work — almost perfect! 🌈":"Good trying — keep practicing, reader! 📚"}`;
-  $("progress").textContent="Adventure complete! 🎉"; feedback("Amazing work, superstar reader! 🌟");
-  // Confetti
-  const colors=["#ffd93b","#ff6b9d","#3ddc5a","#3be8ff","#ff9f2e","#ffffff"];
-  for(let i=0;i<70;i++){
-    const c=document.createElement("div");c.className="confetti";
-    c.style.left=Math.random()*100+"vw";c.style.background=colors[i%colors.length];
-    c.style.animationDuration=(1.6+Math.random()*1.8)+"s";c.style.animationDelay=(Math.random()*0.6)+"s";
-    document.body.appendChild(c); setTimeout(()=>c.remove(),4200);
+  // Rebuild end-screen stars
+  if(S.endStars) S.endStars.forEach(im=>im.destroy());
+  S.endStars=[];
+  for(let i=0;i<3;i++){
+    const im=S.add.image(640+(i-1)*120,392,i<stars?"star-gold":"star-grey").setDisplaySize(104,104);
+    S.endScreen.add(im); S.endStars.push(im);
+    S.tweens.add({targets:im,scaleX:im.scaleX*1.15,scaleY:im.scaleY*1.15,duration:300,delay:i*140,yoyo:true,repeat:1,ease:"Quad.easeOut"});
   }
+  S.endText.setText(`You scored ${state.score} points!\n${stars===3?"Perfect — no mistakes! 🏆":stars===2?"Great work — almost perfect! 🌈":"Good trying — keep practicing, reader! 📚"}`);
+  setProgress("Adventure complete! 🎉"); feedback("Amazing work, superstar reader! 🌟");
+  // Confetti (Phaser particle emitter, coloured rects)
+  if(S.confetti){ S.confetti.start(); S.time.delayedCall(2600,()=>{ if(S.confetti) S.confetti.stop(); }); }
+  // Burst stars
   for(let i=0;i<14;i++){
-    const s=document.createElement("div");s.className="burst-star";s.innerHTML=starSVG(34,true);
-    s.style.left="50vw";s.style.top="40vh";
-    s.style.setProperty("--dx",(Math.random()*440-220)+"px");s.style.setProperty("--dy",(Math.random()*340-170)+"px");
-    document.body.appendChild(s); setTimeout(()=>s.remove(),1200);
+    const st=S.add.image(640,320,"star-gold").setDisplaySize(48,48);
+    S.tweens.add({targets:st,x:640+(Math.random()*440-220),y:320+(Math.random()*340-170),scaleX:0.3,scaleY:0.3,angle:120,alpha:0,duration:1000,ease:"Quad.easeOut",onComplete:()=>st.destroy()});
   }
 }
-$("btnLocke").addEventListener("click",()=>startGame("locke"));
-$("btnLydia").addEventListener("click",()=>startGame("lydia"));
-$("playAgainBtn").addEventListener("click",()=>startGame(state.mode||"locke"));
-$("changePlayerBtn").addEventListener("click",()=>{show("screen-mode");$("progress").textContent="Choose a player!";feedback("Who is playing next?");});
-updateStarHud();
+// ---------- Phaser scene ----------
+function starPoints(cx,cy,outer,inner){
+  const pts=[];
+  for(let i=0;i<10;i++){
+    const r=i%2===0?outer:inner, a=-Math.PI/2+i*Math.PI/5;
+    pts.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r});
+  }
+  return pts;
+}
+class WordScene extends Phaser.Scene{
+  constructor(){ super("word"); }
+  create(){
+    S=this;
+    // Star textures (gold filled / grey)
+    let g=this.add.graphics();
+    g.fillStyle(0xffd93b,1); g.lineStyle(3,0x000000,1);
+    g.beginPath(); const pts=starPoints(28,28,26,11); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
+    g.generateTexture("star-gold",56,56); g.destroy();
+    g=this.add.graphics();
+    g.fillStyle(0x8a93b8,1); g.lineStyle(3,0x000000,1);
+    g.beginPath(); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
+    g.generateTexture("star-grey",56,56); g.destroy();
+    // Confetti texture
+    g=this.add.graphics(); g.fillStyle(0xffffff,1); g.fillRect(0,0,14,18); g.generateTexture("confetti",14,18); g.destroy();
+
+    // --- Pixel scenery strip across the top (sun, clouds, hills, flowers) ---
+    const sc=this.add.graphics();
+    const R=(x,y,w,h,col)=>{ sc.fillStyle(col,1); sc.fillRect(x*4,y*1.35,w*4,h*1.35); };
+    // hills first (behind sun/clouds at bottom of strip)
+    R(0,52,320,20,0x2fbf4a); R(0,52,70,6,0x2fbf4a); R(20,46,50,8,0x2fbf4a);
+    R(110,44,90,10,0x35d957); R(130,38,50,8,0x35d957); R(240,47,80,7,0x2fbf4a);
+    R(0,66,320,6,0x1f9d38);
+    R(30,56,6,6,0xff6b9d); R(150,58,6,6,0xffd93b); R(260,58,6,6,0xffffff);
+    // clouds
+    [[18,10,36,8],[26,4,20,8],[120,16,42,8],[132,10,18,8],[210,6,30,7],[218,1,14,6]].forEach(c=>R(c[0],c[1],c[2],c[3],0xffffff));
+    // sun with a face
+    R(282,6,24,24,0xffd93b); R(278,10,32,16,0xffd93b); R(286,2,16,32,0xffd93b);
+    R(290,12,3,3,0x101840); R(299,12,3,3,0x101840); R(292,20,8,2,0x101840);
+
+    // --- Progress pill ---
+    const pg=this.add.graphics();
+    pg.fillStyle(0x000000,1); pg.fillRoundedRect(640-330+3,104+3,660,44,6);
+    pg.fillStyle(0xffffff,1); pg.fillRoundedRect(640-330,104,660,44,6);
+    pg.lineStyle(4,0x000000,1); pg.strokeRoundedRect(640-330,104,660,44,6);
+    this.progressText=txt(640,126,"Choose a player!",{fontSize:"21px",color:"#101840"});
+    // --- Feedback line ---
+    this.feedbackText=txt(640,172,"Welcome to Word World! Pick who is playing. 🌈",{fontSize:"25px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4});
+
+    // --- JRPG dialogue panel ---
+    const panel=this.add.graphics();
+    panel.fillStyle(0x101840,1); panel.fillRect(22,190,1236,596);            // navy outline
+    panel.fillStyle(0xffffff,1); panel.fillRect(30,198,1220,580);            // thick white border
+    panel.fillStyle(0x101840,1); panel.fillRect(40,208,1200,560);            // navy fill
+    panel.lineStyle(3,0xffffff,0.55); panel.strokeRect(52,220,1176,536);     // inset line (echoes original inset shadow)
+
+    // --- Screens ---
+    this.modeScreen=this.add.container(0,0);
+    this.gameScreen=this.add.container(0,0);
+    this.endScreen=this.add.container(0,0);
+    this.endStars=[];
+    this.buildModeScreen();
+    this.buildEndScreen();
+    this.gameScreen.setVisible(false);
+    this.endScreen.setVisible(false);
+
+    // Confetti emitter (created stopped)
+    this.confetti=this.add.particles(0,0,"confetti",{
+      x:{min:0,max:1280}, y:-20, lifespan:3400, speedY:{min:160,max:360}, speedX:{min:-40,max:40},
+      rotate:{min:0,max:360}, tint:[0xffd93b,0xff6b9d,0x3ddc5a,0x3be8ff,0xff9f2e,0xffffff],
+      scale:{min:0.6,max:1.15}, quantity:2, frequency:55, emitting:false
+    });
+    this.confetti.setDepth(50);
+
+    updateStarHud();
+  }
+  buildModeScreen(){
+    const c=this.modeScreen;
+    const add=(o)=>{ c.add(o); return o; };
+    add(txt(640,292,"📖✨",{fontSize:"84px"}));
+    add(txt(640,368,"Who is playing?",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
+    add(txt(640,422,"Tap your name to start a 10-round word adventure!",{fontSize:"23px"}));
+    // Locke button (green)
+    const locke=chunky(392,580,470,190,0x3ddc5a); c.add(locke);
+    const lion=txt(-150,-38,"🦁",{fontSize:"62px"}); locke.add(lion);
+    const lname=txt(-40,-38,"Locke",{fontSize:"42px",color:"#101840"}); locke.add(lname);
+    const badgeG=S.add.graphics(); badgeG.fillStyle(0x101840,1); badgeG.fillCircle(92,-38,30); badgeG.lineStyle(4,0x000000,1); badgeG.strokeCircle(92,-38,30); locke.add(badgeG);
+    const age=txt(92,-38,"5",{fontSize:"34px",color:"#ffffff"}); locke.add(age);
+    const lsmall=txt(0,48,"For parents: listen & tap — no reading needed",{fontSize:"18px",color:"#101840",wordWrap:{width:420},align:"center"}); locke.add(lsmall);
+    locke.onTap(()=>startGame("locke"));
+    // Lydia button (pink)
+    const lydia=chunky(888,580,470,190,0xff6b9d); c.add(lydia);
+    const lname2=txt(0,-38,"🚀 Lydia (8)",{fontSize:"42px",color:"#101840"}); lydia.add(lname2);
+    const ysmall=txt(0,48,"Big spelling challenges",{fontSize:"18px",color:"#101840"}); lydia.add(ysmall);
+    lydia.onTap(()=>startGame("lydia"));
+  }
+  buildEndScreen(){
+    const c=this.endScreen;
+    const add=(o)=>{ c.add(o); return o; };
+    add(txt(640,282,"🎉 You Did It! 🎉",{fontSize:"44px",stroke:"#000000",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
+    this.endText=add(txt(640,500,"",{fontSize:"27px",align:"center",lineSpacing:10}));
+    const again=chunky(430,640,400,76,0xffd93b); c.add(again);
+    const at=txt(0,0,"▶ Play Again",{fontSize:"27px",color:"#101840"}); again.add(at);
+    again.onTap(()=>startGame(state.mode||"locke"));
+    const change=chunky(870,640,400,76,0x3be8ff); c.add(change);
+    const ct=txt(0,0,"Change Player",{fontSize:"27px",color:"#101840"}); change.add(ct);
+    change.onTap(()=>{ show("screen-mode"); setProgress("Choose a player!"); feedback("Who is playing next?"); });
+  }
+}
+new Phaser.Game({
+  type:Phaser.AUTO,
+  parent:"game",
+  width:1280,
+  height:800,
+  backgroundColor:"#4fb8ff",
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  scene:WordScene
+});
 </script>
 </body>
 </html>

@@ -20,6 +20,7 @@ BASE = "https://api.cloudflare.com/client/v4"
 
 FILES = [
     ("/index.html", "/home/hatch/workspace/abcollective-site/index.html", "text/html"),
+    ("/lib/phaser.min.js", "/home/hatch/workspace/abcollective-site/lib/phaser.min.js", "application/javascript"),
     ("/snake/index.html", "/home/hatch/workspace/abcollective-site/snake/index.html", "text/html"),
     ("/number-quest/index.html", "/home/hatch/workspace/abcollective-site/number-quest/index.html", "text/html"),
     ("/number-quest/scenery.jpg", "/home/hatch/workspace/abcollective-site/number-quest/scenery.jpg", "image/jpeg"),

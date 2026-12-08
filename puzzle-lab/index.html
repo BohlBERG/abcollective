@@ -4,174 +4,33 @@
 <title>Puzzle Lab — abcollective.ai</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--navy:#101b33;--navy2:#16294d;--teal:#0f766e;--teal2:#14b8a6;--green:#22c55e;--paper:#fff7d6;--ink:#0f172a;--yellow:#facc15;--pink:#f472b6;--red:#ef4444;--blue:#3b82f6}
 html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
-body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#0b3b39;color:#fff;height:100vh;height:100dvh;min-height:0;display:flex;flex-direction:column;overflow:hidden;
-background-image:repeating-conic-gradient(#0d4a46 0% 25%,#0a3532 0% 50%);background-size:32px 32px}
-button{font-family:inherit;cursor:pointer}
-header{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#081c2c;border-bottom:6px solid #fff;box-shadow:0 4px 0 #000}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#fff;display:flex;flex-direction:column;
+background:#0b3b39;background-image:repeating-conic-gradient(#0d4a46 0% 25%,#0a3532 0% 50%);background-size:32px 32px}
+header{flex:none;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#081c2c;border-bottom:6px solid #fff;box-shadow:0 4px 0 #000;z-index:2}
 header h1{margin:0;font-size:clamp(24px,5vw,40px);letter-spacing:1px;color:#fff;text-shadow:3px 3px 0 #0ea5a4,6px 6px 0 #000}
+header .tag{font-weight:800}
 .arcade{margin-left:auto;background:#facc15;color:#111;text-decoration:none;font-weight:900;padding:10px 14px;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:18px;min-height:48px;display:inline-flex;align-items:center}
-.mute{background:#fff;color:#111;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:24px;min-width:56px;min-height:48px}
-.wrap{flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column;width:100%;max-width:980px;margin:0 auto;padding:10px 14px}
-.msg{flex:none;background:var(--navy);border:4px solid #fff;box-shadow:inset 0 0 0 4px #3b82f6,6px 6px 0 rgba(0,0,0,.45);padding:8px 12px;font-size:clamp(16px,2.5vh,20px);font-weight:800;line-height:1.3;margin:6px 0}
-.labscene{flex:none;background:#99f6e4;border:6px solid #000;box-shadow:8px 8px 0 rgba(0,0,0,.4);padding:6px;text-align:center;image-rendering:pixelated}
-.labscene svg{height:clamp(70px,18vh,150px);width:auto;max-width:100%;display:block;margin:0 auto}
-.bub{animation:rise 1.6s steps(4) infinite}
-.bub2{animation:rise 2.1s steps(5) infinite .4s}.bub3{animation:rise 1.3s steps(4) infinite .7s}
-@keyframes rise{0%{transform:translateY(0);opacity:1}80%{opacity:1}100%{transform:translateY(-22px);opacity:0}}
-@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.shake{animation:shake .35s 2}
-@keyframes bounce{0%{transform:scale(1)}40%{transform:scale(1.18) rotate(-3deg)}100%{transform:scale(1)}}
-.bounce{animation:bounce .5s}
-@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
-.pop{animation:pop .35s}
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px;flex:1 1 auto;min-height:0;align-content:start}
-.bigbtn{border:5px solid #000;box-shadow:7px 7px 0 #000;padding:12px 10px;min-height:clamp(110px,22vh,190px);color:#fff;text-align:center}
-.bigbtn:active{transform:translate(3px,3px);box-shadow:3px 3px 0 #000}
-.bigbtn .icon{font-size:clamp(36px,8vh,64px);line-height:1;display:block;filter:drop-shadow(3px 3px 0 rgba(0,0,0,.5))}
-.bigbtn .t{font-size:clamp(22px,3.5vh,28px);font-weight:1000;display:block;margin-top:8px;text-shadow:2px 2px 0 #000}
-.bigbtn .d{font-size:16px;font-weight:700;display:block;margin-top:4px}
-.b1{background:#0ea5a4}.b2{background:#7c3aed}.b3{background:#db2777}
-#view-menu .msg{margin:8px 0 0;padding:8px 12px}
-.view{display:none}.view.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0;overflow:hidden}
-.toprow{flex:none;display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:6px 0}
-.back{background:#fff;color:#111;border:4px solid #000;box-shadow:4px 4px 0 #000;font-weight:900;font-size:18px;min-height:48px;padding:8px 14px}
-.pill{background:var(--navy);border:3px solid #fff;padding:8px 12px;font-weight:900;font-size:18px}
-.panel{background:#ecfeff;color:var(--ink);border:6px solid #000;box-shadow:8px 8px 0 rgba(0,0,0,.4);padding:clamp(10px,2vh,18px);margin-top:8px;
-background-image:repeating-conic-gradient(#ecfeff 0% 25%,#d9f99d22 0% 50%);background-size:24px 24px}
-.panel h2{margin:0 0 6px;font-size:clamp(24px,4vh,30px);text-shadow:2px 2px 0 #facc15}
-.seq{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:clamp(10px,2vh,22px) 0}
-.slot{width:clamp(44px,9vmin,72px);height:clamp(44px,9vmin,72px);min-width:clamp(44px,9vmin,72px);background:#fff;border:4px solid #000;display:flex;align-items:center;justify-content:center;font-size:clamp(28px,6vmin,44px);box-shadow:4px 4px 0 #000}
-.slot.q{background:#facc15;font-weight:1000}
-.choices{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.choice{width:clamp(56px,11vmin,88px);height:clamp(56px,11vmin,88px);font-size:clamp(34px,7vmin,52px);background:#fff;border:5px solid #000;box-shadow:5px 5px 0 #000}
-.choice:active{transform:scale(.95)}
-.mem-panel{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
-.mem-panel p{margin:0}
-.gridwrap{flex:1 1 auto;min-height:0;display:flex;width:100%}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:10px;width:min(640px,100%);max-width:640px;height:100%;margin:8px auto 0}
-.card{height:100%;perspective:700px;background:none;border:none;padding:0;min-height:0}
-.inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
-.card.flipped .inner{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border:5px solid #000;box-shadow:4px 4px 0 #000}
-.front{transform:rotateY(180deg);background:#fff;font-size:clamp(32px,7vmin,52px)}
-.backface{background:#1d4ed8;color:#fff;font-size:clamp(24px,5vmin,34px);font-weight:1000;background-image:repeating-conic-gradient(#2563eb 0% 25%,#1e40af 0% 50%);background-size:20px 20px}
-.card.matched .front{background:#fef08a}
-.shadowbox{text-align:center;padding:6px}
-.shadow{font-size:clamp(64px,16vh,120px);line-height:1.1;filter:brightness(0);opacity:.88;display:inline-block}
-.opt{width:clamp(64px,12vmin,104px);height:clamp(64px,12vmin,104px);font-size:clamp(40px,8vmin,64px);background:#fff;border:5px solid #000;box-shadow:5px 5px 0 #000}
-.result{text-align:center}
-.stars{font-size:56px;letter-spacing:6px;color:#f59e0b;text-shadow:3px 3px 0 #000}
-.stars .off{color:#cbd5e1}
-.again{background:#22c55e;color:#fff;border:5px solid #000;box-shadow:5px 5px 0 #000;font-size:22px;font-weight:1000;min-height:60px;padding:12px 20px;margin:6px}
-.menu2{background:#3b82f6;color:#fff;border:5px solid #000;box-shadow:5px 5px 0 #000;font-size:22px;font-weight:1000;min-height:60px;padding:12px 20px;margin:6px}
-.small{font-size:16px;opacity:.9}
-footer{flex:none;text-align:center;padding:6px;font-size:13px;font-weight:700}
-@media(max-width:520px){.slot{width:clamp(44px,9vmin,60px);height:clamp(44px,9vmin,60px);min-width:clamp(44px,9vmin,60px);font-size:clamp(28px,6vmin,36px)}}
-@media(max-height:700px){
- footer{display:none}
- header{padding:5px 10px;border-bottom-width:4px}
- header h1{font-size:clamp(20px,4vh,28px)}
- .arcade,.mute{min-height:40px}
- .wrap{padding:6px 10px}
- .msg{padding:6px 10px;margin:4px 0}
- .toprow{margin:4px 0}
- .back{min-height:40px;padding:6px 12px}
- .pill{padding:6px 10px}
- .panel{padding:10px;margin-top:6px}
- .panel h2{margin-bottom:4px}
- .labscene{padding:4px}
- .menu{gap:8px;margin-top:8px}
- .bigbtn{padding:8px}
- .seq{margin:10px 0}
- .grid{gap:8px;margin-top:6px}
- .shadowbox{padding:2px}
- .again,.menu2{min-height:48px;padding:8px 14px}
-}
-@media(orientation:portrait){
- .menu{grid-template-columns:1fr}
- .bigbtn{min-height:clamp(90px,16vh,150px)}
-}
+.mute{background:#fff;color:#111;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:24px;min-width:56px;min-height:48px;cursor:pointer;font-family:inherit}
+#game{flex:1 1 auto;min-height:0;width:100%}
+#game canvas{display:block;margin:0 auto}
 </style></head>
 <body>
 <header>
-<div><h1>🧪 PUZZLE LAB</h1><div style="font-weight:800">Think • Match • Shine!</div></div>
+<div><h1>🧪 PUZZLE LAB</h1><div class="tag">Think • Match • Shine!</div></div>
 <a class="arcade" href="https://abcollective.ai">🏠 Arcade</a>
 <button class="mute" id="muteBtn" aria-label="Toggle sound">🔊</button>
 </header>
+<div id="game"></div>
 
-<div class="wrap">
-<div class="msg" id="msg">Welcome, scientists! Pick a puzzle and earn stars! ⭐</div>
-
-<!-- MENU -->
-<section id="view-menu" class="view on">
-<div class="labscene" aria-label="Pixel art laboratory">
-<svg width="640" height="150" viewBox="0 0 640 150" shape-rendering="crispEdges" role="img" aria-label="Pixel beakers and shelves">
-<rect width="640" height="150" fill="#99f6e4"/><rect y="118" width="640" height="32" fill="#134e4a"/>
-<rect x="20" y="20" width="600" height="10" fill="#78350f"/><rect x="20" y="86" width="600" height="10" fill="#78350f"/>
-<!-- books/shelf items -->
-<rect x="40" y="42" width="18" height="44" fill="#ef4444"/><rect x="62" y="38" width="18" height="48" fill="#3b82f6"/><rect x="84" y="46" width="18" height="40" fill="#facc15"/>
-<rect x="520" y="40" width="20" height="46" fill="#a855f7"/><rect x="544" y="48" width="20" height="38" fill="#22c55e"/>
-<!-- flask 1 -->
-<rect x="170" y="30" width="16" height="28" fill="#e0f2fe"/><rect x="158" y="58" width="40" height="58" fill="#e0f2fe"/><rect x="162" y="78" width="32" height="34" fill="#22c55e"/>
-<rect class="bub" x="172" y="92" width="8" height="8" fill="#bbf7d0"/><rect class="bub2" x="186" y="100" width="6" height="6" fill="#bbf7d0"/>
-<!-- beaker 2 -->
-<rect x="300" y="58" width="70" height="58" fill="#e0f2fe"/><rect x="306" y="82" width="58" height="28" fill="#f472b6"/>
-<rect class="bub2" x="320" y="96" width="8" height="8" fill="#fbcfe8"/><rect class="bub3" x="342" y="90" width="6" height="6" fill="#fbcfe8"/><rect class="bub" x="330" y="104" width="6" height="6" fill="#fff"/>
-<!-- flask 3 -->
-<rect x="450" y="28" width="16" height="30" fill="#e0f2fe"/><rect x="432" y="58" width="52" height="58" fill="#e0f2fe"/><rect x="438" y="76" width="40" height="36" fill="#3b82f6"/>
-<rect class="bub3" x="452" y="94" width="8" height="8" fill="#bfdbfe"/><rect class="bub" x="466" y="102" width="6" height="6" fill="#bfdbfe"/>
-<!-- puzzle pieces motif -->
-<rect x="250" y="18" width="28" height="28" fill="#facc15"/><rect x="262" y="8" width="12" height="12" fill="#facc15"/>
-<rect x="390" y="18" width="28" height="28" fill="#ef4444"/><rect x="402" y="8" width="12" height="12" fill="#ef4444"/>
-</svg>
-</div>
-
-<div class="menu">
-<button class="bigbtn b1" data-start="pattern"><span class="icon">🔴🔵❓</span><span class="t">Pattern Lab</span><span class="d">What comes next?</span></button>
-<button class="bigbtn b2" data-start="memory"><span class="icon">🃏🍓🃏</span><span class="t">Memory Match</span><span class="d">Find the pairs!</span></button>
-<button class="bigbtn b3" data-start="shadow"><span class="icon">👤🍎</span><span class="t">Shadow Match</span><span class="d">Whose shadow is it?</span></button>
-</div>
-<p class="msg">Great scientists ask big questions. Lydia: try for perfect stars! Locke: tap, explore, and have fun! 💡</p>
-</section>
-
-<!-- PATTERN -->
-<section id="view-pattern" class="view">
-<div class="toprow"><button class="back" data-menu>← Lab Menu</button><span class="pill" id="patInfo">Round 1 / 6</span><span class="pill">⭐ Pattern Lab</span></div>
-<div class="panel" id="patPanel"><h2>What comes next?</h2><p style="font-size:19px;font-weight:700">Look at the pattern. Tap the missing piece!</p>
-<div class="seq" id="patSeq"></div><div class="choices" id="patChoices"></div></div>
-<div class="panel result" id="patResult" style="display:none"></div>
-</section>
-
-<!-- MEMORY -->
-<section id="view-memory" class="view">
-<div class="toprow"><button class="back" data-menu>← Lab Menu</button><span class="pill" id="memInfo">Moves: 0</span><span class="pill" id="memPairs">Pairs: 0 / 6</span></div>
-<div class="panel mem-panel"><h2>Memory Match</h2><p style="font-size:19px;font-weight:700">Tap two cards. Find all 6 pairs!</p>
-<div class="gridwrap"><div class="grid" id="memGrid"></div></div></div>
-<div class="panel result" id="memResult" style="display:none"></div>
-</section>
-
-<!-- SHADOW -->
-<section id="view-shadow" class="view">
-<div class="toprow"><button class="back" data-menu>← Lab Menu</button><span class="pill" id="shaInfo">Round 1 / 6</span><span class="pill">⭐ Shadow Match</span></div>
-<div class="panel" id="shaPanel"><h2>Whose shadow is this?</h2><div class="shadowbox"><span class="shadow" id="shaShadow">🚀</span></div>
-<div class="choices" id="shaChoices"></div></div>
-<div class="panel result" id="shaResult" style="display:none"></div>
-</section>
-
-</div>
-<footer>Made in the Puzzle Lab • abcollective.ai</footer>
-
+<script src="../lib/phaser.min.js"></script>
 <script>
 "use strict";
-const $=id=>document.getElementById(id);
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const msgs=["You are thinking like a scientist! 🔬","Great looking! Keep going! 🌟","Curious minds find answers! 💡","Super job — try the next one! 🚀","Wow! Your brain is sparkling! ✨"];
-function setMsg(t){$("msg").textContent=t}
-function starsHTML(n){let s="";for(let i=0;i<3;i++)s+= i<n?"★":"<span class='off'>★</span>";return "<div class='stars'>"+s+"</div>"}
+let msgTextObj=null;
+function setMsg(t){if(msgTextObj)msgTextObj.setText(t)}
 function starCalc(mistakes){return mistakes===0?3:(mistakes<=2?2:1)}
-function show(id){document.querySelectorAll(".view").forEach(v=>v.classList.remove("on"));$(id).classList.add("on")}
 
 /* AUDIO */
 let AC=null,master=null,musicGain=null,sfxGain=null,muted=false,musicStarted=false,schedTimer=null,nextTime=0,step=0,noiseBuf=null;
@@ -225,21 +84,13 @@ function sfx(kind){
  else if(kind==="wrong") tone(220,t,0.22,"sine",0.22,sfxGain,165);
  else if(kind==="win"){[523,659,784,1046,1318].forEach((f,i)=>tone(f,t+i*0.11,0.22,"square",0.18,sfxGain));}
 }
-$("muteBtn").addEventListener("click",()=>{
- muted=!muted; $("muteBtn").textContent=muted?"🔇":"🔊";
+document.getElementById("muteBtn").addEventListener("click",()=>{
+ muted=!muted; document.getElementById("muteBtn").textContent=muted?"🔇":"🔊";
  try{ if(master) master.gain.value=muted?0:0.20; }catch(e){}
  if(!muted) startMusic();
 });
-document.addEventListener("pointerdown",()=>{ /* do not auto-start until a lab tap, per spec startMusic is called from menu buttons */ },{once:false});
 
-/* NAV */
-document.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>{
- startMusic(); const k=b.getAttribute("data-start");
- if(k==="pattern") startPattern(); if(k==="memory") startMemory(); if(k==="shadow") startShadow();
-}));
-document.querySelectorAll("[data-menu]").forEach(b=>b.addEventListener("click",()=>{setMsg("Welcome back to the Lab! Pick another puzzle! 🧪"); show("view-menu");}));
-
-/* PATTERN LAB */
+/* DATA */
 const PAT_ROUNDS=[
  {unit:["🔴","🔵"],show:5,extra:"🟡"},
  {unit:["⭐","🌙"],show:5,extra:"☀️"},
@@ -248,108 +99,380 @@ const PAT_ROUNDS=[
  {unit:["🔺","⬛","🟢"],show:5,extra:"🔵"},
  {unit:["🐶","🐱","🐶","🐰"],show:7,extra:"🐶"}
 ];
-// Note round 6: unit ABAC repeated -> sequence positions unambiguous from unit cycle
-let patRound=0,patMistakes=0,patAnswer="";
-function startPattern(){patRound=0;patMistakes=0;$("patResult").style.display="none";$("patPanel").style.display="block";show("view-pattern");nextPattern();}
-function nextPattern(){
- if(patRound>=PAT_ROUNDS.length){finishPattern();return}
- const r=PAT_ROUNDS[patRound]; $("patInfo").textContent="Round "+(patRound+1)+" / 6";
- let seqHtml="";
- for(let i=0;i<r.show;i++) seqHtml+="<div class='slot'>"+r.unit[i%r.unit.length]+"</div>";
- seqHtml+="<div class='slot q'>?</div>"; $("patSeq").innerHTML=seqHtml;
- patAnswer=r.unit[r.show%r.unit.length];
- // choices: correct + distinct unit mates + extra, dedup, take 3, ensure correct included
- let pool=[...new Set([...r.unit,r.extra])].filter(x=>x!==patAnswer); pool=shuffle(pool).slice(0,2);
- let choices=shuffle([patAnswer,...pool]);
- $("patChoices").innerHTML="";
- choices.forEach(c=>{
-   const b=document.createElement("button"); b.className="choice"; b.textContent=c; b.setAttribute("aria-label",c);
-   b.addEventListener("click",()=>{
-     if(c===patAnswer){sfx("correct"); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); patRound++; setTimeout(nextPattern,450);}
-     else {sfx("wrong"); patMistakes++; b.classList.add("shake"); b.disabled=true; b.style.opacity="0.45"; setMsg("Good try! Look at the pattern again. 👀");}
-   });
-   $("patChoices").appendChild(b);
- });
-}
-function finishPattern(){
- $("patPanel").style.display="none"; const st=starCalc(patMistakes); sfx("win");
- const el=$("patResult"); el.style.display="block";
- el.innerHTML="<h2>Pattern Lab Complete! 🎉</h2>"+starsHTML(st)+"<p style='font-size:20px;font-weight:800'>Mistakes: "+patMistakes+" — "+(st===3?"Perfect scientist!":st===2?"Great work!":"Good exploring!")+"</p><button class='again' id='patAgain'>▶ Play Again</button><button class='menu2' id='patMenu'>← Lab Menu</button>";
- $("patAgain").addEventListener("click",startPattern);
- $("patMenu").addEventListener("click",()=>show("view-menu"));
- setMsg("You finished Pattern Lab! ⭐⭐⭐");
+const MEM_EMOJI=["🍓","🍋","🍇","🍉","🍒","🍍"];
+const SHA_POOL=["🚀","⭐","❤️","🐠","🌸","☂️","🍎","🐢","🎈","🦋","🍄","⚽","🐙","🍌"];
+
+const FONT='system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+function T(scene,x,y,text,size,color,opts){
+ const o=Object.assign({fontFamily:FONT,fontSize:size+"px",fontStyle:"bold",color:color||"#ffffff",align:"center"},opts||{});
+ const t=scene.add.text(x,y,text,o); t.setOrigin(0.5,0.5); return t;
 }
 
-/* MEMORY MATCH */
-const MEM_EMOJI=["🍓","🍋","🍇","🍉","🍒","🍍"];
-let memFirst=null,memLock=false,memMoves=0,memMatched=0,memStarted=false;
-function startMemory(){
- memFirst=null;memLock=false;memMoves=0;memMatched=0;memStarted=true;
- $("memResult").style.display="none"; $("memInfo").textContent="Moves: 0"; $("memPairs").textContent="Pairs: 0 / 6";
- const deck=shuffle([...MEM_EMOJI,...MEM_EMOJI]); const g=$("memGrid"); g.innerHTML="";
- deck.forEach(e=>{
-   const card=document.createElement("button"); card.className="card"; card.dataset.emoji=e; card.dataset.matched="0"; card.setAttribute("aria-label","memory card");
-   card.innerHTML="<div class='inner'><div class='face backface'>?</div><div class='face front'>"+e+"</div></div>";
-   card.addEventListener("click",()=>flipCard(card));
-   g.appendChild(card);
- });
- show("view-memory"); setMsg("Flip two cards and find a match! 🍓");
-}
-function flipCard(card){
- if(memLock) return; if(card.dataset.matched==="1") return; if(card.classList.contains("flipped")) return;
- sfx("tick"); card.classList.add("flipped");
- if(!memFirst){memFirst=card; return}
- memMoves++; $("memInfo").textContent="Moves: "+memMoves;
- const first=memFirst; memFirst=null;
- if(first.dataset.emoji===card.dataset.emoji){
-   first.dataset.matched="1"; card.dataset.matched="1"; memMatched++;
-   $("memPairs").textContent="Pairs: "+memMatched+" / 6";
-   setTimeout(()=>{first.classList.add("bounce");card.classList.add("bounce"); sfx("match");},180);
-   if(memMatched===6) setTimeout(finishMemory,650);
- } else {
-   memLock=true;
-   setTimeout(()=>{first.classList.remove("flipped"); card.classList.remove("flipped"); memLock=false;},700);
+class LabScene extends Phaser.Scene{
+ constructor(){ super("lab"); }
+ create(){
+  const S=this;
+  /* message bar (JRPG panel) */
+  const mb=S.add.graphics();
+  mb.fillStyle(0x101b33,1); mb.fillRect(16,10,1248,58);
+  mb.lineStyle(4,0xffffff,1); mb.strokeRect(16,10,1248,58);
+  mb.lineStyle(3,0x3b82f6,1); mb.strokeRect(23,17,1234,44);
+  msgTextObj=T(S,640,39,"Welcome, scientists! Pick a puzzle and earn stars! ⭐",20,"#ffffff",{wordWrap:{width:1200}});
+
+  S.screens={}; S.current="menu";
+  S.screens.menu=S.add.container(0,0);
+  S.screens.pattern=S.add.container(0,0);
+  S.screens.memory=S.add.container(0,0);
+  S.screens.shadow=S.add.container(0,0);
+
+  S.buildMenu();
+  S.buildPattern();
+  S.buildMemory();
+  S.buildShadow();
+
+  ["pattern","memory","shadow"].forEach(k=>{ S.screens[k].setVisible(false); S.screens[k].setAlpha(0); });
+  S.applyInput(S.screens.menu); S.applyInput(S.screens.pattern); S.applyInput(S.screens.memory); S.applyInput(S.screens.shadow);
+ }
+ /* enable input only where every ancestor container is visible */
+ applyInput(obj,parentVisible){
+  const vis=(parentVisible===undefined?true:parentVisible)&&obj.visible;
+  if(obj.input) obj.input.enabled=vis;
+  if(obj.list) obj.list.forEach(c=>this.applyInput(c,vis));
+ }
+ showScreen(name){
+  const S=this; if(S.current===name)return;
+  const old=S.screens[S.current], nw=S.screens[name]; S.current=name;
+  S.tweens.add({targets:old,alpha:0,duration:180,onComplete:()=>{ old.setVisible(false); S.applyInput(old); }});
+  nw.setVisible(true); nw.setAlpha(0); nw.y=16;
+  S.applyInput(nw);
+  S.tweens.add({targets:nw,alpha:1,y:0,duration:220,ease:"Quad.easeOut"});
+ }
+ goMenu(){ setMsg("Welcome back to the Lab! Pick another puzzle! 🧪"); this.showScreen("menu"); }
+ /* paper panel with hard shadow offset */
+ panel(parent,x,y,w,h){
+  const g=this.add.graphics();
+  g.fillStyle(0x000000,0.4); g.fillRect(x-w/2+8,y-h/2+8,w,h);
+  g.fillStyle(0xecfeff,1); g.fillRect(x-w/2,y-h/2,w,h);
+  g.lineStyle(6,0x000000,1); g.strokeRect(x-w/2,y-h/2,w,h);
+  parent.add(g); return g;
+ }
+ /* button: centred container, graphics panel + lines of text */
+ btn(parent,x,y,w,h,fill,lines,onTap,borderW){
+  const S=this; const c=S.add.container(x,y);
+  const g=S.add.graphics();
+  g.fillStyle(0x000000,1); g.fillRect(-w/2+5,-h/2+5,w,h);
+  g.fillStyle(fill,1); g.fillRect(-w/2,-h/2,w,h);
+  g.lineStyle(borderW||5,0x000000,1); g.strokeRect(-w/2,-h/2,w,h);
+  c.add(g);
+  lines.forEach(L=>{
+   const t=T(S,0,L.dy||0,L.text,L.size,L.color||"#ffffff",L.opts||{});
+   if(L.shadow)t.setShadow(2,2,"#000000");
+   c.add(t);
+  });
+  c.setInteractive({hitArea:new Phaser.Geom.Rectangle(-w/2,-h/2,w,h),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+  c.on("pointerdown",()=>{
+   S.tweens.add({targets:c,scaleX:0.95,scaleY:0.95,duration:70,yoyo:true,ease:"Quad.easeOut"});
+   if(onTap)onTap(c);
+  });
+  parent.add(c); return c;
+ }
+ pill(parent,x,y,w,text){
+  const c=this.add.container(x,y);
+  const g=this.add.graphics();
+  g.fillStyle(0x101b33,1); g.fillRect(-w/2,-26,w,52);
+  g.lineStyle(3,0xffffff,1); g.strokeRect(-w/2,-26,w,52);
+  c.add(g);
+  const t=T(this,0,0,text,18,"#ffffff"); c.add(t); c.pillText=t;
+  parent.add(c); return c;
+ }
+ shake(obj){
+  const ox=obj.x;
+  this.tweens.add({targets:obj,x:ox+8,duration:55,yoyo:true,repeat:3,onComplete:()=>{obj.x=ox;}});
+ }
+ bounce(obj){
+  this.tweens.add({targets:obj,scaleX:1.18,scaleY:1.18,angle:-3,duration:250,yoyo:true,ease:"Quad.easeOut",onComplete:()=>{obj.setAngle(0);}});
+ }
+ stars(parent,x,y,n){
+  for(let i=0;i<3;i++){
+   const t=T(this,x+(i-1)*64,y,"★",56,i<n?"#f59e0b":"#cbd5e1");
+   t.setShadow(3,3,"#000000"); parent.add(t);
+  }
+ }
+ buildResult(parent,title,starsN,line,onAgain){
+  const S=this; parent.removeAll(true);
+  S.panel(parent,640,430,780,400);
+  const h=T(S,640,300,title,32,"#0f172a"); h.setShadow(2,2,"#facc15"); parent.add(h);
+  S.stars(parent,640,378,starsN);
+  parent.add(T(S,640,452,line,20,"#0f172a"));
+  S.btn(parent,480,545,250,64,0x22c55e,[{text:"▶ Play Again",size:22,color:"#ffffff"}],()=>{ onAgain(); });
+  S.btn(parent,800,545,250,64,0x3b82f6,[{text:"← Lab Menu",size:22,color:"#ffffff"}],()=>{ S.showScreen("menu"); });
+  parent.setVisible(true); S.applyInput(parent);
+ }
+ hideResult(parent){ parent.setVisible(false); this.applyInput(parent); }
+
+ /* ---------- MENU ---------- */
+ buildMenu(){
+  const S=this, M=S.screens.menu;
+  /* pixel lab scene, redrawn from the original SVG (640x150, scaled 1.5) */
+  const lab=S.add.container(160,88); lab.setScale(1.5); M.add(lab);
+  const g=S.add.graphics();
+  const R=(x,y,w,h,c)=>{ g.fillStyle(c,1); g.fillRect(x,y,w,h); };
+  R(0,0,640,150,0x99f6e4); R(0,118,640,32,0x134e4a);
+  R(20,20,600,10,0x78350f); R(20,86,600,10,0x78350f);
+  R(40,42,18,44,0xef4444); R(62,38,18,48,0x3b82f6); R(84,46,18,40,0xfacc15);
+  R(520,40,20,46,0xa855f7); R(544,48,20,38,0x22c55e);
+  // flask 1
+  R(170,30,16,28,0xe0f2fe); R(158,58,40,58,0xe0f2fe); R(162,78,32,34,0x22c55e);
+  // beaker 2
+  R(300,58,70,58,0xe0f2fe); R(306,82,58,28,0xf472b6);
+  // flask 3
+  R(450,28,16,30,0xe0f2fe); R(432,58,52,58,0xe0f2fe); R(438,76,40,36,0x3b82f6);
+  // puzzle pieces motif
+  R(250,18,28,28,0xfacc15); R(262,8,12,12,0xfacc15);
+  R(390,18,28,28,0xef4444); R(402,8,12,12,0xef4444);
+  g.lineStyle(4,0x000000,1); g.strokeRect(0,0,640,150);
+  lab.add(g);
+  // rising bubbles (original: rise 22px, steps easing, fade out, loop)
+  const bubs=[
+   {x:172,y:92,w:8,h:8,c:0xbbf7d0,d:1600,dl:0},{x:186,y:100,w:6,h:6,c:0xbbf7d0,d:2100,dl:400},
+   {x:320,y:96,w:8,h:8,c:0xfbcfe8,d:2100,dl:400},{x:342,y:90,w:6,h:6,c:0xfbcfe8,d:1300,dl:700},
+   {x:330,y:104,w:6,h:6,c:0xffffff,d:1600,dl:0},
+   {x:452,y:94,w:8,h:8,c:0xbfdbfe,d:1300,dl:700},{x:466,y:102,w:6,h:6,c:0xbfdbfe,d:1600,dl:0}
+  ];
+  bubs.forEach(b=>{
+   const r=S.add.rectangle(b.x,b.y,b.w,b.h,b.c); r.setOrigin(0,0); lab.add(r);
+   S.tweens.add({targets:r,y:b.y-22,alpha:0,duration:b.d,delay:b.dl,ease:"Stepped",repeat:-1});
+  });
+
+  const mk=(x,fill,icon,title,desc,fn)=>S.btn(M,x,452,384,208,fill,[
+   {text:icon,size:52,dy:-58,shadow:true},
+   {text:title,size:29,dy:8,shadow:true},
+   {text:desc,size:17,dy:52}
+  ],()=>{ startMusic(); fn(); });
+  mk(244,0x0ea5a4,"🔴🔵❓","Pattern Lab","What comes next?",()=>S.startPattern());
+  mk(640,0x7c3aed,"🃏🍓🃏","Memory Match","Find the pairs!",()=>S.startMemory());
+  mk(1036,0xdb2777,"👤🍎","Shadow Match","Whose shadow is it?",()=>S.startShadow());
+
+  const bg=S.add.graphics();
+  bg.fillStyle(0x101b33,1); bg.fillRect(60,592,1160,72);
+  bg.lineStyle(4,0xffffff,1); bg.strokeRect(60,592,1160,72);
+  bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(67,599,1146,58);
+  M.add(bg);
+  M.add(T(S,640,628,"Great scientists ask big questions. Lydia: try for perfect stars! Locke: tap, explore, and have fun! 💡",18,"#ffffff",{wordWrap:{width:1120}}));
+ }
+
+ /* ---------- PATTERN LAB ---------- */
+ buildPattern(){
+  const S=this, P=S.screens.pattern;
+  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.patInfo=S.pill(P,330,112,210,"Round 1 / 6");
+  S.pill(P,545,112,210,"⭐ Pattern Lab");
+  S.patMain=S.add.container(0,0); P.add(S.patMain);
+  S.panel(S.patMain,640,450,1140,540);
+  const h=T(S,640,222,"What comes next?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.patMain.add(h);
+  S.patMain.add(T(S,640,268,"Look at the pattern. Tap the missing piece!",19,"#0f172a"));
+  S.patSeq=S.add.container(0,0); S.patMain.add(S.patSeq);
+  S.patChoices=S.add.container(0,0); S.patMain.add(S.patChoices);
+  S.patResult=S.add.container(0,0); S.patResult.setVisible(false); P.add(S.patResult);
+  S.patRound=0; S.patMistakes=0; S.patAnswer="";
+ }
+ startPattern(){
+  const S=this; S.patRound=0; S.patMistakes=0;
+  S.hideResult(S.patResult); S.patMain.setVisible(true); S.applyInput(S.patMain);
+  S.showScreen("pattern"); S.nextPattern();
+ }
+ nextPattern(){
+  const S=this;
+  if(S.patRound>=PAT_ROUNDS.length){ S.finishPattern(); return; }
+  const r=PAT_ROUNDS[S.patRound];
+  S.patInfo.pillText.setText("Round "+(S.patRound+1)+" / 6");
+  S.patSeq.removeAll(true); S.patChoices.removeAll(true);
+  const n=r.show+1, slot=84, gap=12, totalW=n*slot+(n-1)*gap, x0=640-totalW/2+slot/2;
+  for(let i=0;i<n;i++){
+   const isQ=i===r.show, cx=x0+i*(slot+gap);
+   const c=S.add.container(cx,372);
+   const g=S.add.graphics();
+   g.fillStyle(0x000000,1); g.fillRect(-slot/2+4,-slot/2+4,slot,slot);
+   g.fillStyle(isQ?0xfacc15:0xffffff,1); g.fillRect(-slot/2,-slot/2,slot,slot);
+   g.lineStyle(4,0x000000,1); g.strokeRect(-slot/2,-slot/2,slot,slot);
+   c.add(g); c.add(T(S,0,0,isQ?"?":r.unit[i%r.unit.length],46,"#0f172a"));
+   S.patSeq.add(c);
+  }
+  S.patAnswer=r.unit[r.show%r.unit.length];
+  let pool=[...new Set([...r.unit,r.extra])].filter(x=>x!==S.patAnswer); pool=shuffle(pool).slice(0,2);
+  const choices=shuffle([S.patAnswer,...pool]);
+  const cs=104, cgap=18, ctw=choices.length*cs+(choices.length-1)*cgap, cx0=640-ctw/2+cs/2;
+  choices.forEach((ch,i)=>{
+   S.btn(S.patChoices,cx0+i*(cs+cgap),548,cs,cs,0xffffff,[{text:ch,size:58,color:"#0f172a"}],(btn)=>{
+    if(ch===S.patAnswer){ sfx("correct"); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.patRound++; S.time.delayedCall(450,()=>S.nextPattern()); }
+    else { sfx("wrong"); S.patMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Good try! Look at the pattern again. 👀"); }
+   });
+  });
+ }
+ finishPattern(){
+  const S=this; S.patMain.setVisible(false); S.applyInput(S.patMain);
+  const st=starCalc(S.patMistakes); sfx("win");
+  S.buildResult(S.patResult,"Pattern Lab Complete! 🎉",st,
+   "Mistakes: "+S.patMistakes+" — "+(st===3?"Perfect scientist!":st===2?"Great work!":"Good exploring!"),
+   ()=>S.startPattern());
+  setMsg("You finished Pattern Lab! ⭐⭐⭐");
+ }
+
+ /* ---------- MEMORY MATCH ---------- */
+ buildMemory(){
+  const S=this, P=S.screens.memory;
+  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.memInfo=S.pill(P,322,112,190,"Moves: 0");
+  S.memPairs=S.pill(P,532,112,210,"Pairs: 0 / 6");
+  S.panel(P,640,465,1200,570);
+  const h=T(S,640,222,"Memory Match",32,"#0f172a"); h.setShadow(2,2,"#facc15"); P.add(h);
+  P.add(T(S,640,262,"Tap two cards. Find all 6 pairs!",19,"#0f172a"));
+  S.memGrid=S.add.container(0,0); P.add(S.memGrid);
+  S.memResult=S.add.container(0,0); S.memResult.setVisible(false); P.add(S.memResult);
+  S.memFirst=null; S.memLock=false; S.memMoves=0; S.memMatched=0;
+ }
+ startMemory(){
+  const S=this;
+  S.memFirst=null; S.memLock=false; S.memMoves=0; S.memMatched=0;
+  S.hideResult(S.memResult);
+  S.memInfo.pillText.setText("Moves: 0"); S.memPairs.pillText.setText("Pairs: 0 / 6");
+  const deck=shuffle([...MEM_EMOJI,...MEM_EMOJI]);
+  S.memGrid.removeAll(true);
+  const cw=190, chh=132, gap=12, x0=640-(4*cw+3*gap)/2+cw/2, y0=300+chh/2;
+  deck.forEach((e,i)=>{
+   const col=i%4, row=Math.floor(i/4);
+   const card=S.add.container(x0+col*(cw+gap), y0+row*(chh+gap));
+   card.emoji=e; card.isMatched=false; card.isFlipped=false;
+   // back face: blue checker + "?"
+   const back=S.add.container(0,0);
+   const bg=S.add.graphics();
+   bg.fillStyle(0x000000,1); bg.fillRect(-cw/2+4,-chh/2+4,cw,chh);
+   const cell=25;
+   for(let gy=0;gy<chh;gy+=cell)for(let gx=0;gx<cw;gx+=cell){
+    const odd=((gx/cell)+(gy/cell))%2===0;
+    bg.fillStyle(odd?0x2563eb:0x1e40af,1);
+    bg.fillRect(-cw/2+gx,-chh/2+gy,Math.min(cell,cw-gx),Math.min(cell,chh-gy));
+   }
+   bg.lineStyle(5,0x000000,1); bg.strokeRect(-cw/2,-chh/2,cw,chh);
+   back.add(bg); back.add(T(S,0,0,"?",40,"#ffffff"));
+   // front face: white (pale yellow when matched) + emoji
+   const front=S.add.container(0,0); front.setVisible(false);
+   const fg=S.add.graphics(); card.frontGfx=fg;
+   S.drawCardFront(card,cw,chh,false);
+   front.add(fg); front.add(T(S,0,0,e,56,"#0f172a"));
+   card.backFace=back; card.frontFace=front;
+   card.add([back,front]);
+   card.setInteractive({hitArea:new Phaser.Geom.Rectangle(-cw/2,-chh/2,cw,chh),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+   card.on("pointerdown",()=>S.flipCard(card));
+   S.memGrid.add(card);
+  });
+  S.showScreen("memory"); setMsg("Flip two cards and find a match! 🍓");
+ }
+ drawCardFront(card,w,h,matched){
+  const fg=card.frontGfx; fg.clear();
+  fg.fillStyle(0x000000,1); fg.fillRect(-w/2+4,-h/2+4,w,h);
+  fg.fillStyle(matched?0xfef08a:0xffffff,1); fg.fillRect(-w/2,-h/2,w,h);
+  fg.lineStyle(5,0x000000,1); fg.strokeRect(-w/2,-h/2,w,h);
+ }
+ flipCard(card){
+  const S=this;
+  if(S.memLock) return; if(card.isMatched) return; if(card.isFlipped) return;
+  sfx("tick"); card.isFlipped=true;
+  S.tweens.add({targets:card,scaleX:0,duration:150,ease:"Quad.easeIn",onComplete:()=>{
+   card.backFace.setVisible(false); card.frontFace.setVisible(true);
+   S.tweens.add({targets:card,scaleX:1,duration:150,ease:"Quad.easeOut"});
+  }});
+  if(!S.memFirst){ S.memFirst=card; return; }
+  S.memMoves++; S.memInfo.pillText.setText("Moves: "+S.memMoves);
+  const first=S.memFirst; S.memFirst=null;
+  if(first.emoji===card.emoji){
+   first.isMatched=true; card.isMatched=true; S.memMatched++;
+   S.memPairs.pillText.setText("Pairs: "+S.memMatched+" / 6");
+   S.time.delayedCall(180,()=>{
+    S.drawCardFront(first,190,132,true); S.drawCardFront(card,190,132,true);
+    S.bounce(first); S.bounce(card); sfx("match");
+   });
+   if(S.memMatched===6) S.time.delayedCall(650,()=>S.finishMemory());
+  } else {
+   S.memLock=true;
+   S.time.delayedCall(700,()=>{
+    [first,card].forEach(cd=>{
+     cd.isFlipped=false;
+     S.tweens.add({targets:cd,scaleX:0,duration:150,ease:"Quad.easeIn",onComplete:()=>{
+      cd.frontFace.setVisible(false); cd.backFace.setVisible(true);
+      S.tweens.add({targets:cd,scaleX:1,duration:150,ease:"Quad.easeOut"});
+     }});
+    });
+    S.memLock=false;
+   });
+  }
+ }
+ finishMemory(){
+  const S=this;
+  const st=S.memMoves<=10?3:(S.memMoves<=14?2:1); sfx("win");
+  S.buildResult(S.memResult,"You found all the pairs! 🎉",st,
+   "Moves: "+S.memMoves+" — "+(st===3?"Amazing memory!":st===2?"Great matching!":"You did it!"),
+   ()=>S.startMemory());
+  setMsg("Memory Match complete! Your brain is super strong! 🧠⭐");
+ }
+
+ /* ---------- SHADOW MATCH ---------- */
+ buildShadow(){
+  const S=this, P=S.screens.shadow;
+  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.shaInfo=S.pill(P,330,112,210,"Round 1 / 6");
+  S.pill(P,545,112,210,"⭐ Shadow Match");
+  S.shaMain=S.add.container(0,0); P.add(S.shaMain);
+  S.panel(S.shaMain,640,450,940,540);
+  const h=T(S,640,222,"Whose shadow is this?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.shaMain.add(h);
+  S.shaShadow=T(S,640,392,"🚀",150,"#ffffff");
+  S.shaShadow.setTint(0x000000); S.shaShadow.setAlpha(0.88);
+  S.shaMain.add(S.shaShadow);
+  S.shaChoices=S.add.container(0,0); S.shaMain.add(S.shaChoices);
+  S.shaResult=S.add.container(0,0); S.shaResult.setVisible(false); P.add(S.shaResult);
+  S.shaOrder=[]; S.shaRound=0; S.shaMistakes=0; S.shaAnswer="";
+ }
+ startShadow(){
+  const S=this;
+  S.shaOrder=shuffle(SHA_POOL).slice(0,6); S.shaRound=0; S.shaMistakes=0;
+  S.hideResult(S.shaResult); S.shaMain.setVisible(true); S.applyInput(S.shaMain);
+  S.showScreen("shadow"); S.nextShadow();
+ }
+ nextShadow(){
+  const S=this;
+  if(S.shaRound>=S.shaOrder.length){ S.finishShadow(); return; }
+  S.shaAnswer=S.shaOrder[S.shaRound];
+  S.shaInfo.pillText.setText("Round "+(S.shaRound+1)+" / 6");
+  S.shaShadow.setText(S.shaAnswer);
+  const distract=shuffle(SHA_POOL.filter(x=>x!==S.shaAnswer)).slice(0,3);
+  const opts=shuffle([S.shaAnswer,...distract]);
+  S.shaChoices.removeAll(true);
+  const os=120, ogap=16, otw=opts.length*os+(opts.length-1)*ogap, ox0=640-otw/2+os/2;
+  opts.forEach((o,i)=>{
+   S.btn(S.shaChoices,ox0+i*(os+ogap),592,os,os,0xffffff,[{text:o,size:66,color:"#0f172a"}],(btn)=>{
+    if(o===S.shaAnswer){ sfx("correct"); S.bounce(btn); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.shaRound++; S.time.delayedCall(450,()=>S.nextShadow()); }
+    else { sfx("wrong"); S.shaMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Not quite — look at the shadow shape! 👤"); }
+   });
+  });
+ }
+ finishShadow(){
+  const S=this; S.shaMain.setVisible(false); S.applyInput(S.shaMain);
+  const st=starCalc(S.shaMistakes); sfx("win");
+  S.buildResult(S.shaResult,"Shadow Match Complete! 🎉",st,
+   "Mistakes: "+S.shaMistakes+" — "+(st===3?"Sharp eyes, scientist!":st===2?"Great looking!":"Good exploring!"),
+   ()=>S.startShadow());
+  setMsg("You finished Shadow Match! ⭐");
  }
 }
-function finishMemory(){
- const st=memMoves<=10?3:(memMoves<=14?2:1); sfx("win");
- const el=$("memResult"); el.style.display="block";
- el.innerHTML="<h2>You found all the pairs! 🎉</h2>"+starsHTML(st)+"<p style='font-size:20px;font-weight:800'>Moves: "+memMoves+" — "+(st===3?"Amazing memory!":st===2?"Great matching!":"You did it!")+"</p><button class='again' id='memAgain'>▶ Play Again</button><button class='menu2' id='memMenu'>← Lab Menu</button>";
- $("memAgain").addEventListener("click",startMemory);
- $("memMenu").addEventListener("click",()=>show("view-menu"));
- setMsg("Memory Match complete! Your brain is super strong! 🧠⭐");
-}
 
-/* SHADOW MATCH */
-const SHA_POOL=["🚀","⭐","❤️","🐠","🌸","☂️","🍎","🐢","🎈","🦋","🍄","⚽","🐙","🍌"];
-let shaOrder=[],shaRound=0,shaMistakes=0,shaAnswer="";
-function startShadow(){
- shaOrder=shuffle(SHA_POOL).slice(0,6); shaRound=0; shaMistakes=0;
- $("shaResult").style.display="none"; $("shaPanel").style.display="block"; show("view-shadow"); nextShadow();
-}
-function nextShadow(){
- if(shaRound>=shaOrder.length){finishShadow();return}
- shaAnswer=shaOrder[shaRound]; $("shaInfo").textContent="Round "+(shaRound+1)+" / 6";
- $("shaShadow").textContent=shaAnswer;
- let distract=shuffle(SHA_POOL.filter(x=>x!==shaAnswer)).slice(0,3);
- let opts=shuffle([shaAnswer,...distract]);
- const box=$("shaChoices"); box.innerHTML="";
- opts.forEach(o=>{
-   const b=document.createElement("button"); b.className="opt"; b.textContent=o;
-   b.addEventListener("click",()=>{
-     if(o===shaAnswer){sfx("correct"); b.classList.add("bounce"); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); shaRound++; setTimeout(nextShadow,450);}
-     else {sfx("wrong"); shaMistakes++; b.classList.add("shake"); b.disabled=true; b.style.opacity="0.45"; setMsg("Not quite — look at the shadow shape! 👤");}
-   });
-   box.appendChild(b);
- });
-}
-function finishShadow(){
- $("shaPanel").style.display="none"; const st=starCalc(shaMistakes); sfx("win");
- const el=$("shaResult"); el.style.display="block";
- el.innerHTML="<h2>Shadow Match Complete! 🎉</h2>"+starsHTML(st)+"<p style='font-size:20px;font-weight:800'>Mistakes: "+shaMistakes+" — "+(st===3?"Sharp eyes, scientist!":st===2?"Great looking!":"Good exploring!")+"</p><button class='again' id='shaAgain'>▶ Play Again</button><button class='menu2' id='shaMenu'>← Lab Menu</button>";
- $("shaAgain").addEventListener("click",startShadow);
- $("shaMenu").addEventListener("click",()=>show("view-menu"));
- setMsg("You finished Shadow Match! ⭐");
-}
+new Phaser.Game({
+ type:Phaser.AUTO,
+ width:1280,
+ height:800,
+ parent:"game",
+ backgroundColor:"#0b3b39",
+ scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+ scene:LabScene
+});
 </script>
 </body></html>
