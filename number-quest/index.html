@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Number Quest — Math Adventure</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{margin:0;padding:0;background:#101736;color:#fff;font-family:Verdana,Geneva,"Trebuchet MS",Arial,sans-serif}
+body{min-height:100vh;background-color:#101736;background-image:repeating-conic-gradient(#141c44 0% 25%,#101736 0% 50%);background-size:24px 24px}
+button{font-family:inherit;cursor:pointer}
+#app{max-width:860px;margin:0 auto;padding:10px 12px 28px}
+/* ---------- Header ---------- */
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#1b2450;border:4px solid #fff;outline:3px solid #0a0e28;box-shadow:inset 0 0 0 3px #3a4a9a;border-radius:10px;padding:10px 14px}
+h1{margin:0;font-size:clamp(22px,5vw,34px);letter-spacing:1px;color:#ffd93b;text-shadow:3px 0 0 #b35c00,-3px 0 0 #b35c00,0 3px 0 #b35c00,0 -3px 0 #b35c00,3px 3px 0 #7a3c00,6px 6px 0 rgba(0,0,0,.45)}
+.arcade{margin-left:auto;background:#2e9e4f;color:#fff;text-decoration:none;font-weight:bold;font-size:16px;padding:12px 16px;min-height:56px;display:inline-flex;align-items:center;border:3px solid #fff;border-radius:8px;box-shadow:0 4px 0 #14532a}
+.arcade:active{transform:translateY(3px);box-shadow:0 1px 0 #14532a}
+#muteBtn{background:#3a4a9a;color:#fff;border:3px solid #fff;border-radius:8px;font-size:22px;min-width:56px;min-height:56px;box-shadow:0 4px 0 #141c44}
+#muteBtn:active{transform:translateY(3px);box-shadow:0 1px 0 #141c44}
+#hud{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.hudBox{flex:1;min-width:140px;background:#1b2450;border:3px solid #fff;outline:2px solid #0a0e28;border-radius:8px;padding:8px 12px;font-weight:bold;font-size:16px;text-align:center}
+.hudBox .lbl{color:#9fd8ff;font-size:12px;letter-spacing:2px;display:block}
+#encourage{color:#ffd93b;min-height:22px}
+/* ---------- Scene ---------- */
+#scene{position:relative;margin-top:12px;border:4px solid #fff;outline:3px solid #0a0e28;border-radius:10px;overflow:hidden;height:250px;perspective:420px;background-color:#5c94fc}
+#sky{position:absolute;inset:0 0 38% 0;background-color:#5c94fc;background-image:repeating-conic-gradient(rgba(255,255,255,.16) 0% 25%,rgba(0,0,0,0) 0% 50%);background-size:18px 18px}
+.cloud{position:absolute;background:#fff;width:54px;height:16px;box-shadow:14px -10px 0 #fff,30px 0 0 #fff}
+.cloud:before{content:"";position:absolute;left:8px;top:-8px;width:22px;height:10px;background:#fff}
+#groundPlane{position:absolute;left:-12%;right:-12%;bottom:-34%;height:72%;background-color:#3fa33f;background-image:repeating-conic-gradient(rgba(0,0,0,.16) 0% 25%,rgba(255,255,255,.05) 0% 50%);background-size:22px 22px;transform:rotateX(58deg);transform-origin:bottom center;border-top:6px solid #2b7a2b}
+#pathPlane{position:absolute;left:-6%;right:-6%;bottom:6%;height:34%;background-color:#c9a35f;background-image:repeating-conic-gradient(rgba(0,0,0,.13) 0% 25%,rgba(255,255,255,.06) 0% 50%);background-size:18px 18px;transform:perspective(420px) rotateX(52deg);transform-origin:bottom center;border-top:4px solid #8a6d33;border-bottom:4px solid #8a6d33}
+canvas.pix{image-rendering:pixelated;image-rendering:crisp-edges;position:absolute}
+#castleCv{right:6px;bottom:92px;width:118px;height:104px;z-index:3}
+.treeCv{bottom:104px;width:52px;height:62px;z-index:2}
+#heroCv{width:56px;height:64px;z-index:6;bottom:58px;left:2%;transition:left .65s steps(8)}
+#stones{position:absolute;left:3%;right:16%;bottom:42px;height:36px;z-index:4}
+.stone{position:absolute;width:9%;max-width:58px;height:30px;margin-left:-4.5%;background:#d8d8e8;border:3px solid #6a6a88;border-radius:50%;box-shadow:inset -4px -5px 0 #9a9ab5;text-align:center;line-height:24px;font-size:12px;font-weight:bold;color:#555}
+.stone.done{background:#ffd93b;border-color:#b35c00;color:#7a3c00}
+.stone.next{border-color:#fff;box-shadow:0 0 0 3px #ffd93b,inset -4px -5px 0 #9a9ab5}
+#flag{position:absolute;right:118px;bottom:150px;font-size:22px;z-index:3}
+/* ---------- JRPG panels ---------- */
+.panel{background:#141b3d;border:4px solid #fff;outline:3px solid #0a0e28;box-shadow:inset 0 0 0 3px #3a4a9a,0 6px 0 rgba(0,0,0,.4);border-radius:10px;padding:18px;margin-top:14px}
+.panel h2{margin:0 0 8px;font-size:clamp(20px,4.5vw,28px);color:#ffd93b;text-shadow:2px 0 0 #7a3c00,-2px 0 0 #7a3c00,0 2px 0 #7a3c00,0 -2px 0 #7a3c00,4px 4px 0 rgba(0,0,0,.5);letter-spacing:1px}
+.panel p{font-size:17px;line-height:1.45;margin:6px 0}
+.hidden{display:none!important}
+.modeRow{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px}
+.modeBtn{flex:1;min-width:230px;min-height:110px;border:4px solid #fff;border-radius:10px;color:#fff;padding:14px;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.5)}
+.modeBtn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.5)}
+.modeBtn .big{font-size:26px;font-weight:bold;display:block;text-shadow:2px 2px 0 rgba(0,0,0,.5)}
+.modeBtn .sub{font-size:15px;display:block;margin-top:6px;line-height:1.35}
+#modeLocke{background:#2e7ad6;box-shadow:0 6px 0 #123a6e}
+#modeLydia{background:#8b3fd9;box-shadow:0 6px 0 #471a75}
+#qProgress{color:#9fd8ff;font-weight:bold;letter-spacing:1px;font-size:14px}
+#qText{font-size:clamp(24px,6vw,38px);font-weight:bold;margin:10px 0 4px;line-height:1.25}
+#visuals{font-size:34px;line-height:1.35;letter-spacing:4px;word-break:break-all;min-height:10px;background:rgba(255,255,255,.07);border:2px dashed #3a4a9a;border-radius:8px;padding:8px 10px;margin:10px 0}
+#visuals:empty{display:none}
+#visuals .op{color:#ffd93b;font-weight:bold}
+#feedback{min-height:34px;font-size:21px;font-weight:bold;margin:8px 0}
+#feedback.good{color:#7dff8a}#feedback.bad{color:#ffb3b3}
+#answers{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.ansBtn{min-height:64px;font-size:28px;font-weight:bold;background:#f4f6ff;color:#141b3d;border:4px solid #fff;outline:3px solid #0a0e28;border-radius:10px;box-shadow:0 5px 0 #6a6a88;padding:10px}
+.ansBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #6a6a88}
+.ansBtn.correct{background:#57d95e;border-color:#d6ffd6;color:#0b3d10}
+.ansBtn.wrong{background:#e05555;border-color:#ffd6d6;color:#fff}
+.ansBtn:disabled{opacity:.92}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+.shake{animation:shake .45s}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.bounce{animation:bounce .5s 2}
+.bigBtn{display:inline-block;min-height:60px;font-size:21px;font-weight:bold;background:#2e9e4f;color:#fff;border:4px solid #fff;border-radius:10px;padding:14px 28px;box-shadow:0 5px 0 #14532a;margin-top:12px}
+.bigBtn:active{transform:translateY(3px);box-shadow:0 2px 0 #14532a}
+#endStars{display:flex;gap:14px;justify-content:center;margin:14px 0}
+#endStars svg{width:74px;height:74px}
+#endStars .dim{opacity:.22;filter:grayscale(1)}
+.confetti{position:fixed;top:-20px;width:12px;height:12px;z-index:99;pointer-events:none}
+footer{text-align:center;color:#9fb2ff;font-size:13px;margin-top:16px}
+@media (max-width:520px){#answers{grid-template-columns:1fr 1fr}.ansBtn{font-size:24px}#scene{height:225px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>⚔️ NUMBER QUEST</h1>
+  <a class="arcade" href="https://abcollective.ai">🏠 Arcade</a>
+  <button id="muteBtn" aria-label="Mute or unmute sound">🔊</button>
+</header>
+<div id="hud">
+  <div class="hudBox"><span class="lbl">SCORE</span><span id="scoreTxt">0 / 10</span></div>
+  <div class="hudBox"><span class="lbl">QUEST</span><span id="questTxt">Pick a hero!</span></div>
+  <div class="hudBox"><span class="lbl">CHEER</span><span id="encourage">You can do it!</span></div>
+</div>
+
+<div id="scene" aria-hidden="true">
+  <div id="sky"></div>
+  <div class="cloud" style="left:12%;top:16px"></div>
+  <div class="cloud" style="left:52%;top:38px;transform:scale(.7)"></div>
+  <div id="groundPlane"></div>
+  <div id="pathPlane"></div>
+  <canvas class="pix treeCv" id="tree1" width="12" height="14"></canvas>
+  <canvas class="pix treeCv" id="tree2" width="12" height="14" style="left:34%"></canvas>
+  <canvas class="pix" id="castleCv" width="24" height="20"></canvas>
+  <div id="flag">🚩</div>
+  <div id="stones"></div>
+  <canvas class="pix" id="heroCv" width="14" height="16"></canvas>
+</div>
+
+<!-- MODE SELECT -->
+<section id="modePanel" class="panel">
+  <h2>Choose Your Hero!</h2>
+  <p>A brave knight must cross <b>10 stepping stones</b> to reach the castle. Every correct answer moves you one stone closer. Answer carefully — fewer mistakes means more stars! ⭐</p>
+  <div class="modeRow">
+    <button class="modeBtn" id="modeLocke"><span class="big">🦊 Locke — Age 5</span><span class="sub">Counting, spotting numbers, and adding &amp; taking away up to 10 — with pictures to help you count!</span></button>
+    <button class="modeBtn" id="modeLydia"><span class="big">🦉 Lydia — Age 8</span><span class="sub">Bigger adding &amp; taking away up to 100, times tables, sharing (division), mystery numbers and two-step quests!</span></button>
+  </div>
+</section>
+
+<!-- GAME -->
+<section id="gamePanel" class="panel hidden">
+  <div id="qProgress">STONE 1 OF 10</div>
+  <div id="qText">Question</div>
+  <div id="visuals"></div>
+  <div id="feedback"></div>
+  <div id="answers"></div>
+</section>
+
+<!-- END -->
+<section id="endPanel" class="panel hidden">
+  <h2>🏰 You Reached the Castle!</h2>
+  <div id="endStars"></div>
+  <p id="endText"></p>
+  <button class="bigBtn" id="againBtn">▶ Play Again</button>
+  <button class="bigBtn" id="changeBtn" style="background:#3a4a9a;box-shadow:0 5px 0 #141c44">Change Hero</button>
+</section>
+
+<footer>Number Quest • A math adventure • Progress lasts for this visit only</footer>
+</div>
+<script>
+"use strict";
+/* ================= PIXEL SPRITES ================= */
+function drawSprite(cv,map,pal){
+  var ctx=cv.getContext("2d");ctx.clearRect(0,0,cv.width,cv.height);
+  for(var y=0;y<map.length;y++){var row=map[y];
+    for(var x=0;x<row.length;x++){var c=pal[row[x]];if(!c)continue;ctx.fillStyle=c;ctx.fillRect(x,y,1,1);}}
+}
+var HERO_MAP=[
+".....rr.......",
+"....rrrr......",
+"....ssssss....",
+"...ssssssss...",
+"...sffffffs...",
+"...sfkffkfs...",
+"....ffffff....",
+".....ffff.....",
+"..bbbbbbbb..w.",
+".fbbbbgbbb.fw.",
+".fbbbbbbbb.fw.",
+"...bbbbbb...w.",
+"...bb..bb.....",
+"...bb..bb.....",
+"..ddd..ddd....",
+"..ddd..ddd...."];
+var HERO_PAL={r:"#e33b3b",s:"#c8cee8",f:"#ffcf9e",k:"#141b3d",b:"#2e7ad6",g:"#ffd93b",w:"#e8ecff",d:"#5a3a1a"};
+var TREE_MAP=[
+".....gg.....",
+"....gggg....",
+"...gggggg...",
+"..ggGGgggg..",
+"..gGGGGgg...",
+"...gggggg...",
+"....gggg....",
+".....tt.....",
+".....tt.....",
+".....tt.....",
+".....tt.....",
+"....tttt....",
+"............",
+"............"];
+var TREE_PAL={g:"#2e9e4f",G:"#57d95e",t:"#7a4a21"};
+var CASTLE_MAP=[
+".p....................p.",
+".pp.......yy.......pp...",
+".ppp.....yyyy.....ppp...",
+".ss......yyyy......ss...",
+".ss.......ss.......ss...",
+".ssssssssssssssssssss...",
+".s.s.s.s.s.s.s.s.s.s.s..",
+".ssssssssssssssssssss...",
+".ss..ww....ss....ww..ss.",
+".ss..ww....ss....ww..ss.",
+".ssssssssssssssssssss...",
+".ss....ww..ss..ww....ss.",
+".ss....ww..ss..ww....ss.",
+".ssssssssssssssssssss...",
+".ssssssss..dd..ssssssss.",
+".ssssssss..dd..ssssssss.",
+".ssssssss..dd..ssssssss.",
+".ssssssss..dd..ssssssss.",
+".ssssssss..dd..ssssssss.",
+".ssssssssssssssssssss..."];
+var CASTLE_PAL={p:"#e33b3b",y:"#ffd93b",s:"#b8bdd6",w:"#5cc8ff",d:"#5a3a1a"};
+drawSprite(document.getElementById("heroCv"),HERO_MAP,HERO_PAL);
+drawSprite(document.getElementById("tree1"),TREE_MAP,TREE_PAL);
+drawSprite(document.getElementById("tree2"),TREE_MAP,TREE_PAL);
+document.getElementById("tree1").style.left="6%";
+drawSprite(document.getElementById("castleCv"),CASTLE_MAP,CASTLE_PAL);
+function starSVG(filled){
+  return '<svg viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true"><polygon points="12,1 15,8 22,9 17,14 18,22 12,18 6,22 7,14 2,9 9,8" fill="'+(filled?"#ffd93b":"#888")+'" stroke="#7a3c00" stroke-width="1.6"/></svg>';
+}
+/* stones */
+var stonesEl=document.getElementById("stones"),stoneDivs=[];
+for(var si=0;si<10;si++){var sd=document.createElement("div");sd.className="stone";sd.textContent=(si+1);sd.style.left=(si*10+5)+"%";stonesEl.appendChild(sd);stoneDivs.push(sd);}
+/* ================= HELPERS / STATE ================= */
+function $(id){return document.getElementById(id);}
+function rnd(n){return Math.floor(Math.random()*n);}
+function pick(a){return a[rnd(a.length)];}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t;}return a;}
+var state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false};
+var CHEERS=["Great job!","Super work!","You are a star!","Brilliant!","Way to go, hero!","Fantastic counting!","The castle cheers for you!"];
+function choicesFor(ans,count,spread){
+  var set={};set[ans]=true;var out=[ans];var tries=0;
+  while(out.length<count&&tries<200){tries++;
+    var d=ans+pick(spread);if(d===ans||set[d])continue;if(d<0&&ans>=0)continue;set[d]=true;out.push(d);}
+  while(out.length<count){var v=ans+out.length+3;if(!set[v]){set[v]=true;out.push(v);}}
+  return shuffle(out);
+}
+/* ================= AUDIO: CHIPTUNE + SFX ================= */
+var AC=null,masterGain=null,musicGain=null,sfxGain=null,noiseBuf=null,muted=false;
+try{muted=localStorage.getItem("nq_muted")==="1";}catch(e){muted=false;}
+function initAudio(){
+  if(AC)return;
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;return;}
+  masterGain=AC.createGain();masterGain.gain.value=muted?0:0.2;masterGain.connect(AC.destination);
+  musicGain=AC.createGain();musicGain.gain.value=0.9;musicGain.connect(masterGain);
+  sfxGain=AC.createGain();sfxGain.gain.value=1; sfxGain.connect(masterGain);
+  var len=AC.sampleRate*0.5;noiseBuf=AC.createBuffer(1,len,AC.sampleRate);
+  var d=noiseBuf.getChannelData(0);for(var i=0;i<len;i++)d[i]=Math.random()*2-1;
+  startMusic();
+}
+function tone(freq,t,dur,type,vol,dest,slideTo){
+  if(!AC)return;var o=AC.createOscillator(),g=AC.createGain();
+  o.type=type;o.frequency.setValueAtTime(freq,t);
+  if(slideTo)o.frequency.exponentialRampToValueAtTime(slideTo,t+dur);
+  g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g);g.connect(dest||sfxGain);o.start(t);o.stop(t+dur+0.02);
+}
+function hat(t,vol){
+  if(!AC)return;var src=AC.createBufferSource();src.buffer=noiseBuf;
+  var f=AC.createBiquadFilter();f.type="highpass";f.frequency.value=6000;
+  var g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.04);
+  src.connect(f);f.connect(g);g.connect(musicGain);src.start(t);src.stop(t+0.06);
+}
+function noteFreq(n){var m={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+  var oct=parseInt(n.slice(-1),10),semi=m[n[0]]+(n.indexOf("#")>-1?1:0);
+  return 440*Math.pow(2,((oct*12+semi)-57)/12);}
+/* 8 bars, 64 eighth-notes at 120 BPM. Original cheerful march in C major. */
+var MELODY=["E5","G5","C6","G5","A5","G5","E5","D5","E5","G5","A5","G5","E5","D5","C5","-",
+"F5","A5","C6","A5","G5","A5","F5","E5","D5","F5","B4","D5","C5","-","-","-",
+"E5","G5","C6","G5","A5","G5","E5","D5","E5","G5","A5","C6","D6","C6","A5","G5",
+"F5","A5","G5","E5","D5","E5","F5","D5","C5","-","E5","-","G5","-","C6","-"];
+var BASSLINE=["C3","G3","C3","G3","A2","E3","A2","E3","F3","C3","F3","C3","G3","D3","G3","D3",
+"C3","G3","C3","G3","A2","E3","A2","E3","F3","C3","G3","D3","C3","G3","C3","G3"]; /* 32 quarter notes = 8 bars */
+var schedTimer=null,step=0,nextTime=0,STEP_DUR=60/120/2; /* eighth = 0.25s */
+function schedule(){
+  if(!AC)return;
+  while(nextTime<AC.currentTime+0.12){
+    var s=step%64,m=MELODY[s];
+    if(m!=="-")tone(noteFreq(m),nextTime,0.22,"square",0.16,musicGain);
+    if(s%2===0){var b=BASSLINE[(s/2)%32];tone(noteFreq(b),nextTime,0.42,"triangle",0.30,musicGain);}
+    hat(nextTime,s%2===0?0.05:0.09);
+    nextTime+=STEP_DUR;step++;
+  }
+}
+function startMusic(){if(!AC||schedTimer)return;step=0;nextTime=AC.currentTime+0.06;schedTimer=setInterval(schedule,25);}
+function sfx(kind){
+  if(!AC||muted)return;var t=AC.currentTime;
+  if(kind==="click")tone(700,t,0.07,"square",0.12);
+  else if(kind==="correct"){tone(660,t,0.1,"square",0.18);tone(880,t+0.09,0.1,"square",0.18);tone(1320,t+0.18,0.16,"square",0.18);}
+  else if(kind==="wrong")tone(180,t,0.28,"sawtooth",0.07,sfxGain,120);
+  else if(kind==="win"){var seq=[523,659,784,1047,784,1047,1319];for(var i=0;i<seq.length;i++)tone(seq[i],t+i*0.13,0.18,"square",0.2);}
+}
+$("muteBtn").textContent=muted?"🔇":"🔊";
+$("muteBtn").addEventListener("click",function(){
+  muted=!muted;$("muteBtn").textContent=muted?"🔇":"🔊";
+  try{localStorage.setItem("nq_muted",muted?"1":"0");}catch(e){}
+  if(AC&&masterGain)masterGain.gain.value=muted?0:0.2;
+  if(!muted){initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");}
+});
+/* ================= QUESTIONS ================= */
+var EMOJIS=["🍎","⭐","🐶","🌸","🍓","🐠","🎈","🍊","🦋","🚗"];
+function dots(emoji,n){var s="";for(var i=0;i<n;i++)s+=emoji;return s;}
+function genLocke(){
+  var type=pick(["count","recognise","addsub","addsub"]);
+  if(type==="count"){var n=1+rnd(10),e=pick(EMOJIS);
+    return {text:"How many can you count?",visual:dots(e,n),answer:n,choices:choicesFor(n,3,[-2,-1,1,2,3])};}
+  if(type==="recognise"){var t=rnd(11);
+    return {text:"Tap the number "+t+" 👇",visual:"",answer:t,choices:choicesFor(t,3,[-2,-1,1,2,3])};}
+  var emoji=pick(EMOJIS);
+  if(Math.random()<0.55){var a=1+rnd(8),b=1+rnd(9-a);if(a+b>10)b=10-a;
+    return {text:a+" + "+b+" = ?",visual:dots(emoji,a)+' <span class="op">+</span> '+dots(emoji,b),answer:a+b,choices:choicesFor(a+b,3,[-2,-1,1,2])};}
+  var x=2+rnd(9),y=rnd(x+1);
+  return {text:x+" − "+y+" = ?",visual:dots(emoji,x)+' <span class="op">−</span> '+dots(emoji,y),answer:x-y,choices:choicesFor(x-y,3,[-2,-1,1,2])};
+}
+function genLydia(){
+  var type=pick(["add","sub","mult","div","missing","twostep","mult","add"]);
+  if(type==="add"){var a=12+rnd(78),b=11+rnd(79);
+    return {text:a+" + "+b+" = ?",visual:"",answer:a+b,choices:choicesFor(a+b,4,[-10,-2,-1,1,2,10])};}
+  if(type==="sub"){var a2=25+rnd(70),b2=11+rnd(a2-10);
+    return {text:a2+" − "+b2+" = ?",visual:"",answer:a2-b2,choices:choicesFor(a2-b2,4,[-10,-2,-1,1,2,10])};}
+  if(type==="mult"){var m1=2+rnd(8),m2=2+rnd(8);
+    return {text:m1+" × "+m2+" = ?",visual:"",answer:m1*m2,choices:choicesFor(m1*m2,4,[-9,-m2,-1,1,m1,m2,9])};}
+  if(type==="div"){var dv=2+rnd(8),q=2+rnd(8),dd=dv*q;
+    return {text:dd+" ÷ "+dv+" = ?",visual:"",answer:q,choices:choicesFor(q,4,[-2,-1,1,2,3])};}
+  if(type==="missing"){var f=2+rnd(8),qq=2+rnd(8),prod=f*qq;
+    return {text:f+" × ? = "+prod,visual:"",answer:qq,choices:choicesFor(qq,4,[-2,-1,1,2,3])};}
+  /* two-step */
+  if(Math.random()<0.5){var t1=2+rnd(7),t2=2+rnd(7),t3=1+rnd(12),ans=t1*t2+t3;
+    return {text:t1+" × "+t2+" + "+t3+" = ?",visual:"First do "+t1+" × "+t2+", then add "+t3+".",answer:ans,choices:choicesFor(ans,4,[-5,-2,-1,1,2,5])};}
+  var s1=15+rnd(40),s2=5+rnd(20),s3=3+rnd(12),ans2=s1+s2-s3;
+  return {text:s1+" + "+s2+" − "+s3+" = ?",visual:"First add, then take away.",answer:ans2,choices:choicesFor(ans2,4,[-10,-2,-1,1,2,10])};
+}
+/* ================= GAME FLOW ================= */
+function updateHUD(){
+  $("scoreTxt").textContent=state.score+" / 10";
+  $("questTxt").textContent=state.mode?("Stone "+Math.min(state.q+1,10)+" of 10"):"Pick a hero!";
+}
+function updatePath(){
+  stoneDivs.forEach(function(sd,i){sd.classList.toggle("done",i<state.q);sd.classList.toggle("next",i===state.q&&state.q<10);});
+  var hero=$("heroCv");hero.style.left=(2+state.q*7.6)+"%";
+}
+function startGame(mode){
+  initAudio();if(AC&&AC.state==="suspended")AC.resume();sfx("click");
+  state={mode:mode,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false};
+  $("modePanel").classList.add("hidden");$("endPanel").classList.add("hidden");$("gamePanel").classList.remove("hidden");
+  $("encourage").textContent=mode==="locke"?"Go, Locke! 🦊":"Go, Lydia! 🦉";
+  updateHUD();updatePath();nextQuestion();
+}
+function nextQuestion(){
+  if(state.q>=10){endGame();return;}
+  state.attempts=0;state.locked=false;
+  var qu=state.mode==="locke"?genLocke():genLydia();
+  state.answer=qu.answer;
+  $("qProgress").textContent="STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes;
+  $("qText").textContent=qu.text;
+  $("visuals").innerHTML=qu.visual||"";
+  $("feedback").textContent="";$("feedback").className="";
+  var box=$("answers");box.innerHTML="";
+  qu.choices.forEach(function(c){
+    var b=document.createElement("button");b.className="ansBtn";b.textContent=c;
+    b.addEventListener("click",function(){answerTap(b,c);});
+    box.appendChild(b);
+  });
+  updateHUD();updatePath();
+}
+function answerTap(btn,val){
+  if(state.locked)return;
+  if(val===state.answer){
+    state.locked=true;state.score++;sfx("correct");
+    btn.classList.add("correct");
+    var msg=pick(CHEERS);$("feedback").textContent="✅ "+msg;$("feedback").className="good";
+    $("encourage").textContent=msg;
+    Array.prototype.forEach.call($("answers").children,function(x){x.disabled=true;});
+    state.q++;updateHUD();updatePath();
+    var hero=$("heroCv");hero.classList.remove("bounce");void hero.offsetWidth;hero.classList.add("bounce");
+    setTimeout(nextQuestion,1050);
+  }else{
+    state.mistakes++;state.attempts++;sfx("wrong");
+    btn.classList.add("wrong");btn.disabled=true;
+    var panel=$("gamePanel");panel.classList.remove("shake");void panel.offsetWidth;panel.classList.add("shake");
+    if(state.attempts>=2){
+      state.locked=true;
+      $("feedback").textContent="💡 The answer was "+state.answer+". On we go, hero!";$("feedback").className="bad";
+      Array.prototype.forEach.call($("answers").children,function(x){x.disabled=true;if(parseInt(x.textContent,10)===state.answer)x.classList.add("correct");});
+      state.q++;updateHUD();updatePath();
+      setTimeout(nextQuestion,1700);
+    }else{
+      $("feedback").textContent="🌈 Try again! You can do it!";$("feedback").className="bad";
+      $("qProgress").textContent="STONE "+(state.q+1)+" OF 10  •  MISTAKES: "+state.mistakes;
+    }
+  }
+}
+function confettiBurst(){
+  var colors=["#ffd93b","#e33b3b","#2e7ad6","#57d95e","#ff8ac2","#fff"];
+  for(var i=0;i<90;i++){
+    var c=document.createElement("div");c.className="confetti";
+    c.style.left=(Math.random()*100)+"vw";c.style.background=pick(colors);
+    c.style.transform="rotate("+(rnd(360))+"deg)";
+    document.body.appendChild(c);
+    (function(el){
+      var fall=600+Math.random()*500,drift=(Math.random()*120-60);
+      el.animate([{transform:"translate(0,0) rotate(0deg)",opacity:1},{transform:"translate("+drift+"px,"+fall+"px) rotate("+(360+rnd(360))+"deg)",opacity:0.9}],{duration:1800+Math.random()*1400,easing:"cubic-bezier(.2,.7,.4,1)",fill:"forwards"});
+      setTimeout(function(){el.remove();},3400);
+    })(c);
+  }
+}
+function endGame(){
+  $("gamePanel").classList.add("hidden");$("endPanel").classList.remove("hidden");
+  state.q=10;updatePath();
+  var stars=state.mistakes===0?3:(state.mistakes<=2?2:1);
+  var html="";for(var i=0;i<3;i++)html+='<span class="'+(i<stars?"":"dim")+'">'+starSVG(i<stars)+"</span>";
+  $("endStars").innerHTML=html;
+  $("endText").innerHTML="You scored <b>"+state.score+" out of 10</b> and made <b>"+state.mistakes+" mistake"+(state.mistakes===1?"":"s")+"</b>.<br>"+
+    (stars===3?"⭐⭐⭐ PERFECT QUEST! Not a single mistake — amazing!":stars===2?"⭐⭐ Great questing, hero! Almost perfect!":"⭐ You made it to the castle! Play again and hunt for more stars!");
+  $("questTxt").textContent="Castle reached! 🏰";$("encourage").textContent="Hooray! 🎉";
+  sfx("win");confettiBurst();setTimeout(confettiBurst,500);
+}
+$("modeLocke").addEventListener("click",function(){startGame("locke");});
+$("modeLydia").addEventListener("click",function(){startGame("lydia");});
+$("againBtn").addEventListener("click",function(){sfx("click");startGame(state.mode||"locke");});
+$("changeBtn").addEventListener("click",function(){
+  sfx("click");state={mode:null,q:0,score:0,mistakes:0,attempts:0,answer:0,locked:false};
+  $("endPanel").classList.add("hidden");$("gamePanel").classList.add("hidden");$("modePanel").classList.remove("hidden");
+  updateHUD();updatePath();
+});
+updateHUD();updatePath();
+</script>
+</body>
+</html>
