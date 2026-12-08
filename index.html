@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b1020" />
+<link rel="icon" href="data:," />
+<title>AB Collective — Games</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0b1020;
+    --bg2: #131a33;
+    --card: #1a2242;
+    --card-edge: #2c3866;
+    --ink: #f2f5ff;
+    --ink-soft: #aebadd;
+    --accent: #ffd23f;
+  }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: radial-gradient(1200px 600px at 50% -10%, #22306b 0%, var(--bg) 60%) fixed, var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    padding: 28px 18px 48px;
+  }
+  header { text-align: center; margin-bottom: 30px; }
+  h1 {
+    font-size: clamp(2.2rem, 7vw, 3.6rem);
+    letter-spacing: 0.04em;
+    font-weight: 800;
+  }
+  h1 .ab { color: var(--accent); }
+  .tagline { color: var(--ink-soft); font-size: clamp(1rem, 3.5vw, 1.25rem); margin-top: 8px; }
+  main {
+    max-width: 880px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 18px;
+  }
+  a.card, div.card {
+    display: block;
+    background: var(--card);
+    border: 2px solid var(--card-edge);
+    border-radius: 20px;
+    padding: 26px 22px;
+    text-decoration: none;
+    color: var(--ink);
+    min-height: 150px;
+  }
+  a.card { transition: transform 0.12s ease, border-color 0.12s ease; }
+  a.card:active { transform: scale(0.97); }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); transform: translateY(-2px); outline: none; }
+  .emoji { font-size: 2.6rem; line-height: 1; display: block; margin-bottom: 14px; }
+  .name { font-size: 1.45rem; font-weight: 700; margin-bottom: 6px; }
+  .desc { color: var(--ink-soft); font-size: 1rem; line-height: 1.45; }
+  .soon { opacity: 0.55; border-style: dashed; }
+  .soon .badge {
+    display: inline-block;
+    margin-top: 10px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    border-radius: 999px;
+    padding: 3px 10px;
+  }
+  footer { text-align: center; color: var(--ink-soft); margin-top: 36px; font-size: 0.9rem; }
+</style>
+</head>
+<body>
+  <header>
+    <h1><span class="ab">AB</span> Collective</h1>
+    <p class="tagline">Pick a game and play!</p>
+  </header>
+  <main>
+    <a class="card" href="https://artemis.abcollective.ai">
+      <span class="emoji">🚀</span>
+      <div class="name">Artemis IV</div>
+      <div class="desc">Blast off on a space adventure to the Moon and beyond.</div>
+    </a>
+    <a class="card" href="https://punkcity.abcollective.ai">
+      <span class="emoji">🏙️</span>
+      <div class="name">Punk City</div>
+      <div class="desc">Explore a neon city full of surprises.</div>
+    </a>
+    <a class="card" href="https://space-invaders.abcollective.ai">
+      <span class="emoji">👾</span>
+      <div class="name">Space Invaders</div>
+      <div class="desc">The classic arcade shooter — defend Earth from the invaders!</div>
+    </a>
+    <a class="card" href="/snake/">
+      <span class="emoji">🐍</span>
+      <div class="name">Snake</div>
+      <div class="desc">The classic snake game — eat apples, grow long, don't bite your tail!</div>
+    </a>
+    <div class="card soon">
+      <span class="emoji">🔢</span>
+      <div class="name">Number Quest</div>
+      <div class="desc">A counting and maths adventure for young players.</div>
+      <span class="badge">Coming soon</span>
+    </div>
+    <div class="card soon">
+      <span class="emoji">🔤</span>
+      <div class="name">Word World</div>
+      <div class="desc">Letters, words and reading fun for young players.</div>
+      <span class="badge">Coming soon</span>
+    </div>
+    <div class="card soon">
+      <span class="emoji">🧩</span>
+      <div class="name">Puzzle Lab</div>
+      <div class="desc">Brain-teasing puzzles to solve together.</div>
+      <span class="badge">Coming soon</span>
+    </div>
+  </main>
+  <footer>AB Collective — family games, made at home.</footer>
+</body>
+</html>
