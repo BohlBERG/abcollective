@@ -118,10 +118,33 @@ function scheduler(){
     nextTime+=eighth; step++;
   }
 }
-function startMusic(){
-  initAudio(); if(!audioCtx||musicStarted)return;
+/* Suno theme (theme.mp3) is the primary background track; the synth tune is the fallback if the MP3 cannot load or play, so the game is never silent-broken. */
+let themeAudio=null,themeFailed=false,themePlaying=false;
+function startSynthMusic(){
+  if(!audioCtx||musicStarted)return;
   musicStarted=true; step=0; nextTime=audioCtx.currentTime+0.06;
   schedulerTimer=setInterval(scheduler,25);
+}
+function startMusic(){
+  initAudio(); if(!audioCtx||musicStarted||themePlaying)return;
+  if(!themeFailed){
+    if(!themeAudio){
+      try{
+        themeAudio=new Audio("theme.mp3");
+        themeAudio.loop=true; themeAudio.volume=0.35; themeAudio.preload="auto"; themeAudio.muted=muted;
+        themeAudio.addEventListener("error",function(){ themeFailed=true; themePlaying=false; themeAudio=null; startSynthMusic(); },true);
+      }catch(e){ themeFailed=true; themeAudio=null; }
+    }
+    if(themeAudio){
+      try{
+        const p=themeAudio.play();
+        if(p&&p.then){ p.then(function(){ themePlaying=true; }).catch(function(){ themeFailed=true; startSynthMusic(); }); }
+        else themePlaying=true;
+      }catch(e){ themeFailed=true; startSynthMusic(); }
+      return;
+    }
+  }
+  startSynthMusic();
 }
 function sfxCorrect(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; [523,659,784,1047].forEach((f,i)=>tone(f,t+i*0.09,0.16,"square",0.22)); }
 function sfxWrong(){ if(!audioCtx||muted)return; tone(196,audioCtx.currentTime,0.22,"square",0.14); }
@@ -132,6 +155,7 @@ function toggleMute(){
   muted=!muted;
   try{ if(masterGain&&audioCtx) masterGain.gain.setValueAtTime(muted?0:0.2,audioCtx.currentTime); }catch(e){}
   try{ localStorage.setItem("wordworld_muted",muted?"1":"0"); }catch(e){}
+  if(themeAudio) themeAudio.muted=muted;
   if(S&&S.soundTxt) S.soundTxt.setText(muted?"🔇":"🔊");
 }
 try{ if(localStorage.getItem("wordworld_muted")==="1") muted=true; }catch(e){}

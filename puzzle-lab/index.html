@@ -23,11 +23,12 @@ function starCalc(mistakes){return mistakes===0?3:(mistakes<=2?2:1)}
 
 /* AUDIO */
 let AC=null,master=null,musicGain=null,sfxGain=null,muted=false,musicStarted=false,schedTimer=null,nextTime=0,step=0,noiseBuf=null;
+try{ muted=localStorage.getItem("pl_muted")==="1"; }catch(e){ muted=false; }
 let SND_TXT=null;
 function initAudio(){
  if(AC) { if(AC.state==="suspended")AC.resume(); return; }
  try{
-  AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=0.20; master.connect(AC.destination);
+  AC=new (window.AudioContext||window.webkitAudioContext)(); master=AC.createGain(); master.gain.value=muted?0:0.20; master.connect(AC.destination);
   musicGain=AC.createGain(); musicGain.gain.value=0.9; musicGain.connect(master);
   sfxGain=AC.createGain(); sfxGain.gain.value=1; sfxGain.connect(master);
   noiseBuf=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
@@ -63,8 +64,31 @@ function scheduler(){
   nextTime+=spb; step++;
  }
 }
+/* Suno theme (theme.mp3) is the primary background track; the synth tune is the fallback if the MP3 cannot load or play, so the game is never silent-broken. */
+let themeAudio=null,themeFailed=false,themePlaying=false;
+function startSynthMusic(){
+ if(!AC||musicStarted)return; musicStarted=true; step=0; nextTime=AC.currentTime+0.06; schedTimer=setInterval(scheduler,25);
+}
 function startMusic(){
- initAudio(); if(!AC||musicStarted)return; musicStarted=true; step=0; nextTime=AC.currentTime+0.06; schedTimer=setInterval(scheduler,25);
+ initAudio(); if(!AC||musicStarted||themePlaying)return;
+ if(!themeFailed){
+  if(!themeAudio){
+   try{
+    themeAudio=new Audio("theme.mp3");
+    themeAudio.loop=true; themeAudio.volume=0.35; themeAudio.preload="auto"; themeAudio.muted=muted;
+    themeAudio.addEventListener("error",function(){ themeFailed=true; themePlaying=false; themeAudio=null; startSynthMusic(); },true);
+   }catch(e){ themeFailed=true; themeAudio=null; }
+  }
+  if(themeAudio){
+   try{
+    const p=themeAudio.play();
+    if(p&&p.then){ p.then(function(){ themePlaying=true; }).catch(function(){ themeFailed=true; startSynthMusic(); }); }
+    else themePlaying=true;
+   }catch(e){ themeFailed=true; startSynthMusic(); }
+   return;
+  }
+ }
+ startSynthMusic();
 }
 function sfx(kind){
  initAudio(); if(!AC||muted)return; const t=AC.currentTime;
@@ -77,6 +101,8 @@ function sfx(kind){
 function toggleMute(){
  muted=!muted;
  try{ if(master) master.gain.value=muted?0:0.20; }catch(e){}
+ try{ localStorage.setItem("pl_muted",muted?"1":"0"); }catch(e){}
+ if(themeAudio) themeAudio.muted=muted;
  if(!muted) startMusic();
  if(SND_TXT) SND_TXT.setText(muted?"🔇":"🔊");
 }
