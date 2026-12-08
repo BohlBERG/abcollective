@@ -12,8 +12,13 @@ header h1{margin:0;font-size:clamp(24px,5vw,40px);letter-spacing:1px;color:#fff;
 header .tag{font-weight:800}
 .arcade{margin-left:auto;background:#facc15;color:#111;text-decoration:none;font-weight:900;padding:10px 14px;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:18px;min-height:48px;display:inline-flex;align-items:center}
 .mute{background:#fff;color:#111;border:4px solid #000;box-shadow:4px 4px 0 #000;font-size:24px;min-width:56px;min-height:48px;cursor:pointer;font-family:inherit}
-#game{flex:1 1 auto;min-height:0;width:100%}
+#game{flex:1 1 auto;min-height:0;width:100%;position:relative}
 #game canvas{display:block;margin:0 auto}
+@media (orientation:portrait){
+ header{padding:6px 10px;gap:8px}
+ header h1{font-size:clamp(20px,6vw,32px)}
+ .arcade{font-size:16px;padding:8px 10px}
+}
 </style></head>
 <body>
 <header>
@@ -113,7 +118,7 @@ class LabScene extends Phaser.Scene{
  create(){
   const S=this;
   /* message bar (JRPG panel) */
-  const mb=S.add.graphics();
+  const mb=S.add.graphics(); S.msgBar=mb;
   mb.fillStyle(0x101b33,1); mb.fillRect(16,10,1248,58);
   mb.lineStyle(4,0xffffff,1); mb.strokeRect(16,10,1248,58);
   mb.lineStyle(3,0x3b82f6,1); mb.strokeRect(23,17,1234,44);
@@ -132,6 +137,72 @@ class LabScene extends Phaser.Scene{
 
   ["pattern","memory","shadow"].forEach(k=>{ S.screens[k].setVisible(false); S.screens[k].setAlpha(0); });
   S.applyInput(S.screens.menu); S.applyInput(S.screens.pattern); S.applyInput(S.screens.memory); S.applyInput(S.screens.shadow);
+  S.portrait=false; S._oriTimer=null;
+  S.layout();
+  S.setupOrientation();
+  S.checkOrientation();
+ }
+ /* ----- orientation / responsive layout ----- */
+ isPortrait(){ return this.scale.height>this.scale.width; }
+ CX(){ return this.scale.width/2; }
+ setupOrientation(){
+  const S=this;
+  const deb=()=>{ if(S._oriTimer)clearTimeout(S._oriTimer); S._oriTimer=setTimeout(()=>S.checkOrientation(),150); };
+  window.addEventListener("resize",deb);
+  window.addEventListener("orientationchange",deb);
+  try{ const mq=window.matchMedia("(orientation: portrait)"); if(mq&&mq.addEventListener)mq.addEventListener("change",deb); }catch(e){}
+  S.scale.on("resize",deb);
+ }
+ checkOrientation(){
+  const S=this;
+  const wantPortrait=window.innerHeight>window.innerWidth;
+  const curPortrait=S.scale.height>S.scale.width;
+  if(wantPortrait!==curPortrait){
+   S.scale.setGameSize(wantPortrait?800:1280,wantPortrait?1280:800);
+  }
+  S.layout();
+  // setGameSize may apply a tick later; re-run once so positions use the final size
+  if(S.time)S.time.delayedCall(60,()=>S.layout());
+ }
+ drawMsgBar(){
+  const S=this,W=S.scale.width,g=S.msgBar; if(!g)return;
+  g.clear();
+  g.fillStyle(0x101b33,1); g.fillRect(16,10,W-32,58);
+  g.lineStyle(4,0xffffff,1); g.strokeRect(16,10,W-32,58);
+  g.lineStyle(3,0x3b82f6,1); g.strokeRect(23,17,W-46,44);
+  if(msgTextObj){ msgTextObj.setPosition(W/2,39); if(msgTextObj.setWordWrapWidth)msgTextObj.setWordWrapWidth(W-80); }
+ }
+ redrawPanelGfx(g,cx,cy,w,h){
+  g.clear();
+  g.fillStyle(0x000000,0.4); g.fillRect(cx-w/2+8,cy-h/2+8,w,h);
+  g.fillStyle(0xecfeff,1); g.fillRect(cx-w/2,cy-h/2,w,h);
+  g.lineStyle(6,0x000000,1); g.strokeRect(cx-w/2,cy-h/2,w,h);
+  g._cx=cx; g._cy=cy; g._w=w; g._h=h;
+ }
+ resizeBtn(c,w,h){
+  if(!c||!c._gfx)return;
+  const g=c._gfx, wasEn=c.input?c.input.enabled:true;
+  g.clear();
+  g.fillStyle(0x000000,1); g.fillRect(-w/2+5,-h/2+5,w,h);
+  g.fillStyle(c._fill,1); g.fillRect(-w/2,-h/2,w,h);
+  g.lineStyle(c._borderW||5,0x000000,1); g.strokeRect(-w/2,-h/2,w,h);
+  c._w=w; c._h=h;
+  c.setInteractive({hitArea:new Phaser.Geom.Rectangle(-w/2,-h/2,w,h),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+  if(c.input)c.input.enabled=wasEn;
+ }
+ resizePill(c,w){
+  if(!c||!c._gfx)return;
+  const g=c._gfx; g.clear();
+  g.fillStyle(0x101b33,1); g.fillRect(-w/2,-26,w,52);
+  g.lineStyle(3,0xffffff,1); g.strokeRect(-w/2,-26,w,52);
+  c._w=w;
+ }
+ layout(){
+  const S=this; if(!S.screens)return;
+  const P=S.isPortrait(); S.portrait=P;
+  S.drawMsgBar();
+  S.layoutMenu(); S.layoutPattern(); S.layoutMemory(); S.layoutShadow();
+  [S.patResult,S.memResult,S.shaResult].forEach(r=>{ if(r)S.layoutResult(r); });
  }
  /* enable input only where every ancestor container is visible */
  applyInput(obj,parentVisible){
@@ -154,7 +225,7 @@ class LabScene extends Phaser.Scene{
   g.fillStyle(0x000000,0.4); g.fillRect(x-w/2+8,y-h/2+8,w,h);
   g.fillStyle(0xecfeff,1); g.fillRect(x-w/2,y-h/2,w,h);
   g.lineStyle(6,0x000000,1); g.strokeRect(x-w/2,y-h/2,w,h);
-  parent.add(g); return g;
+  parent.add(g); g._cx=x; g._cy=y; g._w=w; g._h=h; return g;
  }
  /* button: centred container, graphics panel + lines of text */
  btn(parent,x,y,w,h,fill,lines,onTap,borderW){
@@ -164,9 +235,11 @@ class LabScene extends Phaser.Scene{
   g.fillStyle(fill,1); g.fillRect(-w/2,-h/2,w,h);
   g.lineStyle(borderW||5,0x000000,1); g.strokeRect(-w/2,-h/2,w,h);
   c.add(g);
+  c._gfx=g; c._fill=fill; c._borderW=borderW||5; c._w=w; c._h=h; c._texts=[];
   lines.forEach(L=>{
    const t=T(S,0,L.dy||0,L.text,L.size,L.color||"#ffffff",L.opts||{});
    if(L.shadow)t.setShadow(2,2,"#000000");
+   t._dy=L.dy||0; c._texts.push(t);
    c.add(t);
   });
   c.setInteractive({hitArea:new Phaser.Geom.Rectangle(-w/2,-h/2,w,h),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
@@ -181,6 +254,7 @@ class LabScene extends Phaser.Scene{
   const g=this.add.graphics();
   g.fillStyle(0x101b33,1); g.fillRect(-w/2,-26,w,52);
   g.lineStyle(3,0xffffff,1); g.strokeRect(-w/2,-26,w,52);
+  c._gfx=g; c._w=w;
   c.add(g);
   const t=T(this,0,0,text,18,"#ffffff"); c.add(t); c.pillText=t;
   parent.add(c); return c;
@@ -193,20 +267,38 @@ class LabScene extends Phaser.Scene{
   this.tweens.add({targets:obj,scaleX:1.18,scaleY:1.18,angle:-3,duration:250,yoyo:true,ease:"Quad.easeOut",onComplete:()=>{obj.setAngle(0);}});
  }
  stars(parent,x,y,n){
+  const out=[];
   for(let i=0;i<3;i++){
    const t=T(this,x+(i-1)*64,y,"★",56,i<n?"#f59e0b":"#cbd5e1");
-   t.setShadow(3,3,"#000000"); parent.add(t);
+   t.setShadow(3,3,"#000000"); parent.add(t); out.push(t);
   }
+  return out;
+ }
+ resultGeom(){
+  const S=this,CX=S.CX();
+  if(S.isPortrait())return{cx:CX,cy:630,pw:700,ph:560,titleY:462,starsY:548,lineY:636,again:{x:CX,y:758,w:330,h:70},menu:{x:CX,y:850,w:330,h:70}};
+  return{cx:640,cy:430,pw:780,ph:400,titleY:300,starsY:378,lineY:452,again:{x:480,y:545,w:250,h:64},menu:{x:800,y:545,w:250,h:64}};
  }
  buildResult(parent,title,starsN,line,onAgain){
   const S=this; parent.removeAll(true);
-  S.panel(parent,640,430,780,400);
-  const h=T(S,640,300,title,32,"#0f172a"); h.setShadow(2,2,"#facc15"); parent.add(h);
-  S.stars(parent,640,378,starsN);
-  parent.add(T(S,640,452,line,20,"#0f172a"));
-  S.btn(parent,480,545,250,64,0x22c55e,[{text:"▶ Play Again",size:22,color:"#ffffff"}],()=>{ onAgain(); });
-  S.btn(parent,800,545,250,64,0x3b82f6,[{text:"← Lab Menu",size:22,color:"#ffffff"}],()=>{ S.showScreen("menu"); });
+  const R=S.resultGeom();
+  const gfx=S.panel(parent,R.cx,R.cy,R.pw,R.ph);
+  const h=T(S,R.cx,R.titleY,title,32,"#0f172a"); h.setShadow(2,2,"#facc15"); parent.add(h);
+  const st=S.stars(parent,R.cx,R.starsY,starsN);
+  const ln=T(S,R.cx,R.lineY,line,20,"#0f172a"); parent.add(ln);
+  const ag=S.btn(parent,R.again.x,R.again.y,R.again.w,R.again.h,0x22c55e,[{text:"▶ Play Again",size:22,color:"#ffffff"}],()=>{ onAgain(); });
+  const mn=S.btn(parent,R.menu.x,R.menu.y,R.menu.w,R.menu.h,0x3b82f6,[{text:"← Lab Menu",size:22,color:"#ffffff"}],()=>{ S.showScreen("menu"); });
+  parent._result={gfx:gfx,title:h,stars:st,line:ln,again:ag,menu:mn};
   parent.setVisible(true); S.applyInput(parent);
+ }
+ layoutResult(parent){
+  const S=this,R=S.resultGeom(),res=parent._result; if(!res)return;
+  S.redrawPanelGfx(res.gfx,R.cx,R.cy,R.pw,R.ph);
+  res.title.setPosition(R.cx,R.titleY);
+  res.stars.forEach((t,i)=>t.setPosition(R.cx+(i-1)*64,R.starsY));
+  res.line.setPosition(R.cx,R.lineY);
+  res.again.setPosition(R.again.x,R.again.y); S.resizeBtn(res.again,R.again.w,R.again.h);
+  res.menu.setPosition(R.menu.x,R.menu.y); S.resizeBtn(res.menu,R.menu.w,R.menu.h);
  }
  hideResult(parent){ parent.setVisible(false); this.applyInput(parent); }
 
@@ -214,7 +306,7 @@ class LabScene extends Phaser.Scene{
  buildMenu(){
   const S=this, M=S.screens.menu;
   /* pixel lab scene, redrawn from the original SVG (640x150, scaled 1.5) */
-  const lab=S.add.container(160,88); lab.setScale(1.5); M.add(lab);
+  const lab=S.add.container(160,88); lab.setScale(1.5); M.add(lab); S.menuLab=lab;
   const g=S.add.graphics();
   const R=(x,y,w,h,c)=>{ g.fillStyle(c,1); g.fillRect(x,y,w,h); };
   R(0,0,640,150,0x99f6e4); R(0,118,640,32,0x134e4a);
@@ -249,32 +341,96 @@ class LabScene extends Phaser.Scene{
    {text:title,size:29,dy:8,shadow:true},
    {text:desc,size:17,dy:52}
   ],()=>{ startMusic(); fn(); });
-  mk(244,0x0ea5a4,"🔴🔵❓","Pattern Lab","What comes next?",()=>S.startPattern());
-  mk(640,0x7c3aed,"🃏🍓🃏","Memory Match","Find the pairs!",()=>S.startMemory());
-  mk(1036,0xdb2777,"👤🍎","Shadow Match","Whose shadow is it?",()=>S.startShadow());
+  S.menuBtns=[
+   mk(244,0x0ea5a4,"🔴🔵❓","Pattern Lab","What comes next?",()=>S.startPattern()),
+   mk(640,0x7c3aed,"🃏🍓🃏","Memory Match","Find the pairs!",()=>S.startMemory()),
+   mk(1036,0xdb2777,"👤🍎","Shadow Match","Whose shadow is it?",()=>S.startShadow())
+  ];
 
-  const bg=S.add.graphics();
+  const bg=S.add.graphics(); S.menuInfoGfx=bg;
   bg.fillStyle(0x101b33,1); bg.fillRect(60,592,1160,72);
   bg.lineStyle(4,0xffffff,1); bg.strokeRect(60,592,1160,72);
   bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(67,599,1146,58);
   M.add(bg);
-  M.add(T(S,640,628,"Great scientists ask big questions. Lydia: try for perfect stars! Locke: tap, explore, and have fun! 💡",18,"#ffffff",{wordWrap:{width:1120}}));
+  S.menuInfoText=T(S,640,628,"Great scientists ask big questions. Lydia: try for perfect stars! Locke: tap, explore, and have fun! 💡",18,"#ffffff",{wordWrap:{width:1120}});
+  M.add(S.menuInfoText);
+ }
+ layoutMenu(){
+  const S=this; if(!S.menuLab)return;
+  const P=S.portrait, CX=S.CX(), bg=S.menuInfoGfx, tx=S.menuInfoText;
+  if(!P){
+   S.menuLab.setPosition(160,88); S.menuLab.setScale(1.5);
+   const xs=[244,640,1036];
+   S.menuBtns.forEach((b,i)=>{ b.setPosition(xs[i],452); S.resizeBtn(b,384,208); b._texts.forEach(t=>t.setY(t._dy)); });
+   if(bg){ bg.clear(); bg.fillStyle(0x101b33,1); bg.fillRect(60,592,1160,72); bg.lineStyle(4,0xffffff,1); bg.strokeRect(60,592,1160,72); bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(67,599,1146,58); }
+   if(tx){ tx.setPosition(640,628); if(tx.setWordWrapWidth)tx.setWordWrapWidth(1120); }
+  } else {
+   // lab artwork (640 wide) scales to the 800 stage with 20px margins
+   const sc=760/640;
+   S.menuLab.setPosition(20,84); S.menuLab.setScale(sc);
+   const ys=[398,604,810];
+   S.menuBtns.forEach((b,i)=>{ b.setPosition(CX,ys[i]); S.resizeBtn(b,620,190); b._texts.forEach(t=>t.setY(t._dy)); });
+   if(bg){ bg.clear(); bg.fillStyle(0x101b33,1); bg.fillRect(20,960,760,200); bg.lineStyle(4,0xffffff,1); bg.strokeRect(20,960,760,200); bg.lineStyle(3,0x3b82f6,1); bg.strokeRect(27,967,746,186); }
+   if(tx){ tx.setPosition(CX,1060); if(tx.setWordWrapWidth)tx.setWordWrapWidth(700); }
+  }
  }
 
  /* ---------- PATTERN LAB ---------- */
  buildPattern(){
   const S=this, P=S.screens.pattern;
-  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.patBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
   S.patInfo=S.pill(P,330,112,210,"Round 1 / 6");
-  S.pill(P,545,112,210,"⭐ Pattern Lab");
+  S.patTitlePill=S.pill(P,545,112,210,"⭐ Pattern Lab");
   S.patMain=S.add.container(0,0); P.add(S.patMain);
-  S.panel(S.patMain,640,450,1140,540);
-  const h=T(S,640,222,"What comes next?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.patMain.add(h);
-  S.patMain.add(T(S,640,268,"Look at the pattern. Tap the missing piece!",19,"#0f172a"));
+  S.patPanelGfx=S.panel(S.patMain,640,450,1140,540);
+  const h=T(S,640,222,"What comes next?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.patMain.add(h); S.patTitle=h;
+  S.patSub=T(S,640,268,"Look at the pattern. Tap the missing piece!",19,"#0f172a"); S.patMain.add(S.patSub);
   S.patSeq=S.add.container(0,0); S.patMain.add(S.patSeq);
   S.patChoices=S.add.container(0,0); S.patMain.add(S.patChoices);
   S.patResult=S.add.container(0,0); S.patResult.setVisible(false); P.add(S.patResult);
   S.patRound=0; S.patMistakes=0; S.patAnswer="";
+ }
+ patSlotSize(n){
+  const S=this;
+  if(!S.portrait)return 84;
+  const gap=10, avail=800-40-32; // stage minus margins and panel padding
+  return Math.min(84,Math.floor((avail-(n-1)*gap)/n));
+ }
+ patSeqY(){ return this.portrait?500:372; }
+ patChoiceY(){ return this.portrait?742:548; }
+ patChoiceSize(){ return this.portrait?118:104; }
+ layoutPattern(){
+  const S=this; if(!S.patPanelGfx)return;
+  const P=S.portrait, CX=S.CX();
+  if(!P){
+   S.patBack.setPosition(118,112); S.resizeBtn(S.patBack,188,52);
+   S.patInfo.setPosition(330,112); S.resizePill(S.patInfo,210);
+   S.patTitlePill.setPosition(545,112); S.resizePill(S.patTitlePill,210);
+   S.redrawPanelGfx(S.patPanelGfx,640,450,1140,540);
+   S.patTitle.setPosition(640,222); S.patSub.setPosition(640,268);
+  } else {
+   S.patBack.setPosition(102,112); S.resizeBtn(S.patBack,184,52);
+   S.patInfo.setPosition(302,112); S.resizePill(S.patInfo,196);
+   S.patTitlePill.setPosition(512,112); S.resizePill(S.patTitlePill,196);
+   S.redrawPanelGfx(S.patPanelGfx,CX,660,760,940);
+   S.patTitle.setPosition(CX,282); S.patSub.setPosition(CX,328);
+  }
+  // sequence slots: reposition + redraw existing slot containers at the size for this orientation
+  if(S.patSlots&&S.patSlots.length){
+   const n=S.patSlots.length, slot=S.patSlotSize(n), gap=P?10:12, totalW=n*slot+(n-1)*gap, x0=CX-totalW/2+slot/2;
+   S.patSlots.forEach((sl,i)=>{
+    sl.c.setPosition(x0+i*(slot+gap),S.patSeqY());
+    const g=sl.g; g.clear();
+    g.fillStyle(0x000000,1); g.fillRect(-slot/2+4,-slot/2+4,slot,slot);
+    g.fillStyle(sl.isQ?0xfacc15:0xffffff,1); g.fillRect(-slot/2,-slot/2,slot,slot);
+    g.lineStyle(4,0x000000,1); g.strokeRect(-slot/2,-slot/2,slot,slot);
+    sl.t.setFontSize(Math.round(slot*0.55));
+   });
+  }
+  if(S.patChoiceBtns&&S.patChoiceBtns.length){
+   const cs=S.patChoiceSize(), cgap=P?16:18, ctw=S.patChoiceBtns.length*cs+(S.patChoiceBtns.length-1)*cgap, cx0=CX-ctw/2+cs/2;
+   S.patChoiceBtns.forEach((b,i)=>{ b.setPosition(cx0+i*(cs+cgap),S.patChoiceY()); S.resizeBtn(b,cs,cs); });
+  }
  }
  startPattern(){
   const S=this; S.patRound=0; S.patMistakes=0;
@@ -287,26 +443,30 @@ class LabScene extends Phaser.Scene{
   const r=PAT_ROUNDS[S.patRound];
   S.patInfo.pillText.setText("Round "+(S.patRound+1)+" / 6");
   S.patSeq.removeAll(true); S.patChoices.removeAll(true);
-  const n=r.show+1, slot=84, gap=12, totalW=n*slot+(n-1)*gap, x0=640-totalW/2+slot/2;
+  S.patSlots=[]; S.patChoiceBtns=[];
+  const n=r.show+1, slot=S.patSlotSize(n), gap=S.portrait?10:12, totalW=n*slot+(n-1)*gap, x0=S.CX()-totalW/2+slot/2;
   for(let i=0;i<n;i++){
    const isQ=i===r.show, cx=x0+i*(slot+gap);
-   const c=S.add.container(cx,372);
+   const c=S.add.container(cx,S.patSeqY());
    const g=S.add.graphics();
    g.fillStyle(0x000000,1); g.fillRect(-slot/2+4,-slot/2+4,slot,slot);
    g.fillStyle(isQ?0xfacc15:0xffffff,1); g.fillRect(-slot/2,-slot/2,slot,slot);
    g.lineStyle(4,0x000000,1); g.strokeRect(-slot/2,-slot/2,slot,slot);
-   c.add(g); c.add(T(S,0,0,isQ?"?":r.unit[i%r.unit.length],46,"#0f172a"));
+   c.add(g);
+   const tt=T(S,0,0,isQ?"?":r.unit[i%r.unit.length],Math.round(slot*0.55),"#0f172a"); c.add(tt);
+   S.patSlots.push({c:c,g:g,t:tt,isQ:isQ});
    S.patSeq.add(c);
   }
   S.patAnswer=r.unit[r.show%r.unit.length];
   let pool=[...new Set([...r.unit,r.extra])].filter(x=>x!==S.patAnswer); pool=shuffle(pool).slice(0,2);
   const choices=shuffle([S.patAnswer,...pool]);
-  const cs=104, cgap=18, ctw=choices.length*cs+(choices.length-1)*cgap, cx0=640-ctw/2+cs/2;
+  const cs=S.patChoiceSize(), cgap=S.portrait?16:18, ctw=choices.length*cs+(choices.length-1)*cgap, cx0=S.CX()-ctw/2+cs/2;
   choices.forEach((ch,i)=>{
-   S.btn(S.patChoices,cx0+i*(cs+cgap),548,cs,cs,0xffffff,[{text:ch,size:58,color:"#0f172a"}],(btn)=>{
+   const cb=S.btn(S.patChoices,cx0+i*(cs+cgap),S.patChoiceY(),cs,cs,0xffffff,[{text:ch,size:58,color:"#0f172a"}],(btn)=>{
     if(ch===S.patAnswer){ sfx("correct"); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.patRound++; S.time.delayedCall(450,()=>S.nextPattern()); }
     else { sfx("wrong"); S.patMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Good try! Look at the pattern again. 👀"); }
    });
+   S.patChoiceBtns.push(cb);
   });
  }
  finishPattern(){
@@ -321,15 +481,65 @@ class LabScene extends Phaser.Scene{
  /* ---------- MEMORY MATCH ---------- */
  buildMemory(){
   const S=this, P=S.screens.memory;
-  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.memBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
   S.memInfo=S.pill(P,322,112,190,"Moves: 0");
   S.memPairs=S.pill(P,532,112,210,"Pairs: 0 / 6");
-  S.panel(P,640,465,1200,570);
-  const h=T(S,640,222,"Memory Match",32,"#0f172a"); h.setShadow(2,2,"#facc15"); P.add(h);
-  P.add(T(S,640,262,"Tap two cards. Find all 6 pairs!",19,"#0f172a"));
+  S.memPanelGfx=S.panel(P,640,465,1200,570);
+  const h=T(S,640,222,"Memory Match",32,"#0f172a"); h.setShadow(2,2,"#facc15"); P.add(h); S.memTitle=h;
+  S.memSub=T(S,640,262,"Tap two cards. Find all 6 pairs!",19,"#0f172a"); P.add(S.memSub);
   S.memGrid=S.add.container(0,0); P.add(S.memGrid);
   S.memResult=S.add.container(0,0); S.memResult.setVisible(false); P.add(S.memResult);
   S.memFirst=null; S.memLock=false; S.memMoves=0; S.memMatched=0;
+ }
+ drawCardBack(card,w,h){
+  const bg=card.backGfx; if(!bg)return; bg.clear();
+  bg.fillStyle(0x000000,1); bg.fillRect(-w/2+4,-h/2+4,w,h);
+  const cell=25;
+  for(let gy=0;gy<h;gy+=cell)for(let gx=0;gx<w;gx+=cell){
+   const odd=((gx/cell)+(gy/cell))%2===0;
+   bg.fillStyle(odd?0x2563eb:0x1e40af,1);
+   bg.fillRect(-w/2+gx,-h/2+gy,Math.min(cell,w-gx),Math.min(cell,h-gy));
+  }
+  bg.lineStyle(5,0x000000,1); bg.strokeRect(-w/2,-h/2,w,h);
+ }
+ memGeom(){
+  if(this.portrait)return{cols:3,cw:212,ch:168,gap:14,top:362};
+  return{cols:4,cw:190,ch:132,gap:12,top:300};
+ }
+ layoutMemory(){
+  const S=this; if(!S.memPanelGfx)return;
+  const P=S.portrait, CX=S.CX();
+  if(!P){
+   S.memBack.setPosition(118,112); S.resizeBtn(S.memBack,188,52);
+   S.memInfo.setPosition(322,112); S.resizePill(S.memInfo,190);
+   S.memPairs.setPosition(532,112); S.resizePill(S.memPairs,210);
+   S.redrawPanelGfx(S.memPanelGfx,640,465,1200,570);
+   S.memTitle.setPosition(640,222); S.memSub.setPosition(640,262);
+  } else {
+   S.memBack.setPosition(102,112); S.resizeBtn(S.memBack,184,52);
+   S.memInfo.setPosition(300,112); S.resizePill(S.memInfo,190);
+   S.memPairs.setPosition(508,112); S.resizePill(S.memPairs,200);
+   S.redrawPanelGfx(S.memPanelGfx,CX,660,760,940);
+   S.memTitle.setPosition(CX,282); S.memSub.setPosition(CX,324);
+  }
+  // Reposition the EXISTING card containers: board state (emoji, isFlipped,
+  // isMatched, memFirst/memLock/moves/pairs) lives on the cards and the scene,
+  // none of it is touched here, so a mid-game flip survives rotation.
+  if(S.memCards&&S.memCards.length){
+   const G=S.memGeom(), totalW=G.cols*G.cw+(G.cols-1)*G.gap, x0=CX-totalW/2+G.cw/2, y0=G.top+G.ch/2;
+   S.memCards.forEach((card,i)=>{
+    const col=i%G.cols, row=Math.floor(i/G.cols);
+    card.setPosition(x0+col*(G.cw+G.gap), y0+row*(G.ch+G.gap));
+    card._w=G.cw; card._h=G.ch;
+    S.drawCardBack(card,G.cw,G.ch);
+    S.drawCardFront(card,G.cw,G.ch,card.isMatched);
+    if(card.backTxt)card.backTxt.setFontSize(Math.round(G.cw*0.21));
+    if(card.frontTxt)card.frontTxt.setFontSize(Math.round(G.cw*0.30));
+    const wasEn=card.input?card.input.enabled:true;
+    card.setInteractive({hitArea:new Phaser.Geom.Rectangle(-G.cw/2,-G.ch/2,G.cw,G.ch),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
+    if(card.input)card.input.enabled=wasEn;
+   });
+  }
  }
  startMemory(){
   const S=this;
@@ -337,10 +547,10 @@ class LabScene extends Phaser.Scene{
   S.hideResult(S.memResult);
   S.memInfo.pillText.setText("Moves: 0"); S.memPairs.pillText.setText("Pairs: 0 / 6");
   const deck=shuffle([...MEM_EMOJI,...MEM_EMOJI]);
-  S.memGrid.removeAll(true);
-  const cw=190, chh=132, gap=12, x0=640-(4*cw+3*gap)/2+cw/2, y0=300+chh/2;
+  S.memGrid.removeAll(true); S.memCards=[];
+  const G=S.memGeom(), cw=G.cw, chh=G.ch, gap=G.gap, x0=S.CX()-(G.cols*cw+(G.cols-1)*gap)/2+cw/2, y0=G.top+chh/2;
   deck.forEach((e,i)=>{
-   const col=i%4, row=Math.floor(i/4);
+   const col=i%G.cols, row=Math.floor(i/G.cols);
    const card=S.add.container(x0+col*(cw+gap), y0+row*(chh+gap));
    card.emoji=e; card.isMatched=false; card.isFlipped=false;
    // back face: blue checker + "?"
@@ -354,17 +564,20 @@ class LabScene extends Phaser.Scene{
     bg.fillRect(-cw/2+gx,-chh/2+gy,Math.min(cell,cw-gx),Math.min(cell,chh-gy));
    }
    bg.lineStyle(5,0x000000,1); bg.strokeRect(-cw/2,-chh/2,cw,chh);
-   back.add(bg); back.add(T(S,0,0,"?",40,"#ffffff"));
+   card.backGfx=bg;
+   const bTxt=T(S,0,0,"?",40,"#ffffff"); card.backTxt=bTxt;
+   back.add(bg); back.add(bTxt);
    // front face: white (pale yellow when matched) + emoji
    const front=S.add.container(0,0); front.setVisible(false);
    const fg=S.add.graphics(); card.frontGfx=fg;
    S.drawCardFront(card,cw,chh,false);
-   front.add(fg); front.add(T(S,0,0,e,56,"#0f172a"));
-   card.backFace=back; card.frontFace=front;
+   const fTxt=T(S,0,0,e,56,"#0f172a"); card.frontTxt=fTxt;
+   front.add(fg); front.add(fTxt);
+   card.backFace=back; card.frontFace=front; card._w=cw; card._h=chh;
    card.add([back,front]);
    card.setInteractive({hitArea:new Phaser.Geom.Rectangle(-cw/2,-chh/2,cw,chh),hitAreaCallback:Phaser.Geom.Rectangle.Contains});
    card.on("pointerdown",()=>S.flipCard(card));
-   S.memGrid.add(card);
+   S.memGrid.add(card); S.memCards.push(card);
   });
   S.showScreen("memory"); setMsg("Flip two cards and find a match! 🍓");
  }
@@ -389,7 +602,7 @@ class LabScene extends Phaser.Scene{
    first.isMatched=true; card.isMatched=true; S.memMatched++;
    S.memPairs.pillText.setText("Pairs: "+S.memMatched+" / 6");
    S.time.delayedCall(180,()=>{
-    S.drawCardFront(first,190,132,true); S.drawCardFront(card,190,132,true);
+    S.drawCardFront(first,first._w||190,first._h||132,true); S.drawCardFront(card,card._w||190,card._h||132,true);
     S.bounce(first); S.bounce(card); sfx("match");
    });
    if(S.memMatched===6) S.time.delayedCall(650,()=>S.finishMemory());
@@ -419,18 +632,54 @@ class LabScene extends Phaser.Scene{
  /* ---------- SHADOW MATCH ---------- */
  buildShadow(){
   const S=this, P=S.screens.shadow;
-  S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
+  S.shaBack=S.btn(P,118,112,188,52,0xffffff,[{text:"← Lab Menu",size:18,color:"#111111"}],()=>S.goMenu(),4);
   S.shaInfo=S.pill(P,330,112,210,"Round 1 / 6");
-  S.pill(P,545,112,210,"⭐ Shadow Match");
+  S.shaTitlePill=S.pill(P,545,112,210,"⭐ Shadow Match");
   S.shaMain=S.add.container(0,0); P.add(S.shaMain);
-  S.panel(S.shaMain,640,450,940,540);
-  const h=T(S,640,222,"Whose shadow is this?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.shaMain.add(h);
+  S.shaPanelGfx=S.panel(S.shaMain,640,450,940,540);
+  const h=T(S,640,222,"Whose shadow is this?",32,"#0f172a"); h.setShadow(2,2,"#facc15"); S.shaMain.add(h); S.shaTitle=h;
   S.shaShadow=T(S,640,392,"🚀",150,"#ffffff");
   S.shaShadow.setTint(0x000000); S.shaShadow.setAlpha(0.88);
   S.shaMain.add(S.shaShadow);
   S.shaChoices=S.add.container(0,0); S.shaMain.add(S.shaChoices);
   S.shaResult=S.add.container(0,0); S.shaResult.setVisible(false); P.add(S.shaResult);
   S.shaOrder=[]; S.shaRound=0; S.shaMistakes=0; S.shaAnswer="";
+ }
+ shaChoiceGeom(i){
+  const S=this,CX=S.CX();
+  if(!S.portrait)return{x:0,y:592,size:120}; // x filled in by row layout below
+  const size=168, gap=24, col=i%2, row=Math.floor(i/2);
+  return{x:CX+(col===0?-1:1)*(size+gap)/2, y:748+row*(size+gap), size:size};
+ }
+ shaRowX(i,count){
+  const S=this;
+  if(S.portrait)return S.shaChoiceGeom(i).x;
+  const os=120, ogap=16, otw=count*os+(count-1)*ogap;
+  return S.CX()-otw/2+os/2+i*(os+ogap);
+ }
+ layoutShadow(){
+  const S=this; if(!S.shaPanelGfx)return;
+  const P=S.portrait, CX=S.CX();
+  if(!P){
+   S.shaBack.setPosition(118,112); S.resizeBtn(S.shaBack,188,52);
+   S.shaInfo.setPosition(330,112); S.resizePill(S.shaInfo,210);
+   S.shaTitlePill.setPosition(545,112); S.resizePill(S.shaTitlePill,210);
+   S.redrawPanelGfx(S.shaPanelGfx,640,450,940,540);
+   S.shaTitle.setPosition(640,222); S.shaShadow.setPosition(640,392);
+  } else {
+   S.shaBack.setPosition(102,112); S.resizeBtn(S.shaBack,184,52);
+   S.shaInfo.setPosition(302,112); S.resizePill(S.shaInfo,196);
+   S.shaTitlePill.setPosition(512,112); S.resizePill(S.shaTitlePill,196);
+   S.redrawPanelGfx(S.shaPanelGfx,CX,660,760,940);
+   S.shaTitle.setPosition(CX,282); S.shaShadow.setPosition(CX,478);
+  }
+  if(S.shaChoiceBtns&&S.shaChoiceBtns.length){
+   const n=S.shaChoiceBtns.length;
+   S.shaChoiceBtns.forEach((b,i)=>{
+    if(P){ const g=S.shaChoiceGeom(i); b.setPosition(g.x,g.y); S.resizeBtn(b,g.size,g.size); }
+    else { b.setPosition(S.shaRowX(i,n),592); S.resizeBtn(b,120,120); }
+   });
+  }
  }
  startShadow(){
   const S=this;
@@ -446,13 +695,16 @@ class LabScene extends Phaser.Scene{
   S.shaShadow.setText(S.shaAnswer);
   const distract=shuffle(SHA_POOL.filter(x=>x!==S.shaAnswer)).slice(0,3);
   const opts=shuffle([S.shaAnswer,...distract]);
-  S.shaChoices.removeAll(true);
-  const os=120, ogap=16, otw=opts.length*os+(opts.length-1)*ogap, ox0=640-otw/2+os/2;
+  S.shaChoices.removeAll(true); S.shaChoiceBtns=[];
   opts.forEach((o,i)=>{
-   S.btn(S.shaChoices,ox0+i*(os+ogap),592,os,os,0xffffff,[{text:o,size:66,color:"#0f172a"}],(btn)=>{
+   let bx,by,os;
+   if(S.portrait){ const g=S.shaChoiceGeom(i); bx=g.x; by=g.y; os=g.size; }
+   else { os=120; bx=S.shaRowX(i,opts.length); by=592; }
+   const cb=S.btn(S.shaChoices,bx,by,os,os,0xffffff,[{text:o,size:66,color:"#0f172a"}],(btn)=>{
     if(o===S.shaAnswer){ sfx("correct"); S.bounce(btn); setMsg(msgs[Math.floor(Math.random()*msgs.length)]); S.shaRound++; S.time.delayedCall(450,()=>S.nextShadow()); }
     else { sfx("wrong"); S.shaMistakes++; S.shake(btn); btn.disableInteractive(); btn.setAlpha(0.45); setMsg("Not quite — look at the shadow shape! 👤"); }
    });
+   S.shaChoiceBtns.push(cb);
   });
  }
  finishShadow(){
