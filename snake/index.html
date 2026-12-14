@@ -580,6 +580,81 @@
         function sndOver() { beep(220, 0.18, "sawtooth", 0.05); setTimeout(function(){ beep(146, 0.28, "sawtooth", 0.05); }, 130); }
         function sndTurn() { /* intentionally silent */ }
 
+        /* ---------- Music: Suno Snake Theme (MP3) with synth fallback ----------
+           Starts on the first interaction, loops at 0.35, and follows the same
+           Sound toggle as the blips. If the MP3 can't load or play, a small
+           chiptune loop (square lead + triangle bass) takes over automatically.
+           The blips above are unchanged. */
+        var themeAudio = null, themeMode = false, themeStarted = false;
+        var synthTimer = null, synthCtx = null, sNext = 0, sStep = 0;
+        var S_LEAD = [392,494,587,494, 440,523,659,523, 392,494,587,784, 659,587,494,440,
+                      392,494,587,494, 440,523,659,523, 587,494,440,392, 440,0,0,0];
+        var S_BASS = [98,147, 110,165, 131,196, 110,147];
+        function sTone(freq, t, dur, type, vol) {
+          var o = synthCtx.createOscillator(), g = synthCtx.createGain();
+          o.type = type; o.frequency.value = freq;
+          g.gain.setValueAtTime(vol, t);
+          g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          o.connect(g); g.connect(synthCtx.destination);
+          o.start(t); o.stop(t + dur + 0.02);
+        }
+        function sScheduler() {
+          while (sNext < synthCtx.currentTime + 0.15) {
+            var s = sStep % 32, f = S_LEAD[s];
+            if (f) sTone(f, sNext, 0.17, "square", 0.04);
+            if (s % 4 === 0) sTone(S_BASS[(s / 4) | 0], sNext, 0.36, "triangle", 0.08);
+            sNext += 0.24; sStep++;
+          }
+        }
+        function startSynthFallback() {
+          if (synthTimer) return;
+          try {
+            if (!synthCtx) {
+              var Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return;
+              synthCtx = new Ctx();
+            }
+            if (synthCtx.state === "suspended") synthCtx.resume();
+            sNext = synthCtx.currentTime + 0.06; sStep = 0;
+            synthTimer = setInterval(sScheduler, 40);
+          } catch (e) { /* music is optional */ }
+        }
+        function startTheme() {
+          if (themeStarted || !soundToggle.checked) return;
+          themeStarted = true;
+          try {
+            if (!themeAudio) {
+              themeAudio = new Audio("theme.mp3");
+              themeAudio.loop = true;
+              themeAudio.volume = 0.35;
+              themeAudio.preload = "auto";
+              themeAudio.addEventListener("error", function () {
+                if (themeMode) { themeMode = false; startSynthFallback(); }
+              });
+            }
+            themeMode = true;
+            var p = themeAudio.play();
+            if (p && p.catch) p.catch(function () {
+              if (themeMode) { themeMode = false; startSynthFallback(); }
+            });
+          } catch (e) { themeMode = false; startSynthFallback(); }
+        }
+        function applySoundToggle() {
+          if (soundToggle.checked) {
+            if (!themeStarted) startTheme();
+            else if (themeMode && themeAudio) {
+              var p = themeAudio.play();
+              if (p && p.catch) p.catch(function () {});
+            } else startSynthFallback();
+          } else {
+            if (themeAudio) themeAudio.pause();
+            if (synthTimer) { clearInterval(synthTimer); synthTimer = null; }
+          }
+        }
+        soundToggle.addEventListener("change", applySoundToggle);
+        document.addEventListener("pointerdown", startTheme);
+        document.addEventListener("keydown", startTheme);
+
         /* ---------- Game setup ---------- */
         function reset() {
           var cy = Math.floor(ROWS / 2);

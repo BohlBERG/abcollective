@@ -89,16 +89,29 @@
     will-change:transform, opacity, filter;
   }
   .slide.active { opacity:1; }
+  /* The cabinet photo itself is shown with object-fit:contain so the WHOLE
+     cabinet is always visible on any screen shape (cover used to crop the
+     marquee/floor away on wide screens and the sides on phones). The slide's
+     ::before carries a blurred, darkened enlargement of the same photo
+     (set via --bg in JS) so the area around the photo reads as atmosphere,
+     never as black bars. */
+  .slide::before {
+    content:""; position:absolute; inset:0;
+    background-image:var(--bg, none); background-size:cover; background-position:center;
+    filter:blur(26px) brightness(.55) saturate(1.15);
+    transform:scale(1.15);
+  }
   .slide img {
-    width:100%; height:100%; display:block;
-    object-fit:cover; object-position:center 42%;
+    position:relative; width:100%; height:100%; display:block;
+    object-fit:contain;
     animation:kenburns 26s ease-in-out infinite alternate;
     will-change:transform;
   }
   #slideB img { animation-delay:-13s; }
+  /* drift only — no scale, so the contain fit is never re-cropped */
   @keyframes kenburns {
-    from { transform:scale(1.012) translate(0, 0); }
-    to   { transform:scale(1.038) translate(-0.7%, -0.55%); }
+    from { transform:translate(0, 0); }
+    to   { transform:translate(-0.6%, -0.45%); }
   }
 
   /* walk-the-row: incoming enters with a slight overshoot and settles */
@@ -388,6 +401,7 @@ function show(dir, mode) {
   var img = incoming.querySelector("img");
   img.src = g.img;
   img.alt = g.name + " arcade cabinet";
+  incoming.style.setProperty("--bg", "url(\"" + g.img + "\")");
 
   incoming.classList.remove("enter-right", "enter-left", "exit-left", "exit-right");
   outgoing.classList.remove("enter-right", "enter-left");
@@ -456,6 +470,7 @@ panel.addEventListener("click", function (e) { if (e.target === panel) panel.cla
   var img = slides[0].querySelector("img");
   img.src = GAMES[0].img;
   img.alt = GAMES[0].name + " arcade cabinet";
+  slides[0].style.setProperty("--bg", "url(\"" + GAMES[0].img + "\")");
   slides[0].classList.add("active");
   setCaption();
 })();
@@ -465,7 +480,32 @@ window.addEventListener("load", function () {
 
 /* ============ ARCADE AMBIENCE (chiptune loop, starts on first tap) ============ */
 var musicBtn = document.getElementById("musicBtn");
-var AC = null, masterGain = null, musicTimer = null, musicOn = false, musicMuted = false, nextNote = 0, mStep = 0;
+var AC = null, masterGain = null, musicTimer = null, musicOn = false, nextNote = 0, mStep = 0;
+/* Mute state persists across visits (arcade_muted). */
+var musicMuted = false;
+try { musicMuted = localStorage.getItem("arcade_muted") === "1"; } catch (e) { /* private mode — session-only */ }
+function saveMuted() { try { localStorage.setItem("arcade_muted", musicMuted ? "1" : "0"); } catch (e) {} }
+/* The Suno Arcade Theme is the primary music; the chiptune synth below is
+   the automatic fallback if the MP3 cannot load or play. The theme FADES IN
+   from silence (0 -> THEME_VOL over ~4s on first start) so opening the page
+   never blasts the visitor; the track itself also builds from one arpeggio. */
+var themeAudio = null, themeMode = false, fadeTimer = null;
+var THEME_VOL = 0.35;
+function fadeThemeTo(target, ms) {
+  if (!themeAudio) return;
+  if (fadeTimer) clearInterval(fadeTimer);
+  var from = themeAudio.volume, t0 = Date.now();
+  fadeTimer = setInterval(function () {
+    var k = Math.min(1, (Date.now() - t0) / ms);
+    try { themeAudio.volume = from + (target - from) * k; } catch (e) {}
+    if (k >= 1) { clearInterval(fadeTimer); fadeTimer = null; }
+  }, 50);
+}
+function startSynth() {
+  if (musicTimer || !AC) return;
+  nextNote = AC.currentTime + 0.06; mStep = 0;
+  musicTimer = setInterval(mscheduler, 40);
+}
 var LEAD = [523,659,784,659, 587,698,880,698, 523,659,784,1046, 880,784,659,587,
             523,659,784,659, 587,698,880,698, 784,659,587,523, 587,0,0,0];
 var BASSN = [131,196, 165,247, 175,262, 196,147];
@@ -501,32 +541,47 @@ function blip(dir) {
     o.connect(g); g.connect(masterGain); o.start(t); o.stop(t + 0.3);
   } catch (e) { /* audio unavailable — stay silent */ }
 }
-function startMusic() {
+function startMusic(fadeMs) {
   if (musicOn) return;
   try {
     if (!AC) {
       var Ctx = window.AudioContext || window.webkitAudioContext;
-      if (!Ctx) return;
-      AC = new Ctx();
-      masterGain = AC.createGain(); masterGain.gain.value = 0.9; masterGain.connect(AC.destination);
+      if (Ctx) {
+        AC = new Ctx();
+        masterGain = AC.createGain(); masterGain.gain.value = 0.9; masterGain.connect(AC.destination);
+      }
     }
-    if (AC.state === "suspended") AC.resume();
-    nextNote = AC.currentTime + 0.06; mStep = 0;
-    musicTimer = setInterval(mscheduler, 40);
+    if (AC && AC.state === "suspended") AC.resume();
+    /* Theme first (fading in); synth scheduler only if the MP3 fails. */
+    if (!themeAudio) {
+      themeAudio = new Audio("assets/arcade-theme.mp3");
+      themeAudio.loop = true; themeAudio.preload = "auto"; themeAudio.volume = 0;
+      themeAudio.addEventListener("error", function () {
+        if (musicOn && themeMode) { themeMode = false; startSynth(); }
+      });
+    }
+    themeMode = true;
+    var p = themeAudio.play();
+    if (p && p.catch) p.catch(function () { if (musicOn && themeMode) { themeMode = false; startSynth(); } });
+    fadeThemeTo(THEME_VOL, fadeMs || 4000);
     musicOn = true; musicBtn.textContent = "🔊";
   } catch (e) { /* audio unavailable — stay silent */ }
 }
 function stopMusic() {
   if (musicTimer) clearInterval(musicTimer);
-  musicTimer = null; musicOn = false; musicBtn.textContent = "🔇";
+  musicTimer = null;
+  if (fadeTimer) { clearInterval(fadeTimer); fadeTimer = null; }
+  if (themeAudio) { try { themeAudio.pause(); themeAudio.volume = 0; } catch (e) {} }
+  themeMode = false;
+  musicOn = false; musicBtn.textContent = "🔇";
 }
 document.addEventListener("pointerdown", function (e) {
   if (e.target === musicBtn) return;
   if (!musicOn && !musicMuted) startMusic();
 }, { passive: true });
 musicBtn.addEventListener("click", function () {
-  if (musicOn) { stopMusic(); musicMuted = true; }
-  else { musicMuted = false; startMusic(); }
+  if (musicOn) { stopMusic(); musicMuted = true; saveMuted(); }
+  else { musicMuted = false; saveMuted(); startMusic(1200); }
 });
 </script>
 </body>

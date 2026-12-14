@@ -295,6 +295,11 @@ class NumberQuest extends Phaser.Scene{
   constructor(){super("NumberQuest");}
   preload(){
     this.load.image("scenery","scenery.jpg");
+    /* Per-orientation scenery padded (mirror extension) to the exact scene-band
+       aspect, so the cover-fit inside the band shows the FULL artwork — the
+       plain "scenery" panorama (3.0 aspect) was cropped ~30% by the band. */
+    this.load.image("sceneryWide","scenery-wide.jpg");
+    this.load.image("sceneryTall","scenery-tall.jpg");
     this.load.image("heroLocke","hero-locke.png");
     this.load.image("heroLydia","hero-lydia.png");
     this.load.image("iconChest","icon-chest.png");
@@ -373,7 +378,7 @@ class NumberQuest extends Phaser.Scene{
     this.cheerText.setColor(GOLD_LT);
     /* --- scene band --- */
     var S=L.scene;
-    var img=this.add.image(S.x+S.w/2,S.y+S.h/2,"scenery");
+    var img=this.add.image(S.x+S.w/2,S.y+S.h/2,this.portrait?"sceneryTall":"sceneryWide");
     img.setScale(Math.max(S.w/img.width,S.h/img.height));
     var maskG=this.make.graphics({x:0,y:0},false);
     maskG.fillStyle(0xffffff,1);maskG.fillRect(S.x,S.y,S.w,S.h);
