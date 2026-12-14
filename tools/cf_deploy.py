@@ -52,6 +52,22 @@ FILES = [
     ("/assets/number-quest.jpg", "/home/hatch/workspace/abcollective-site/assets/number-quest.jpg", "image/jpeg"),
     ("/assets/word-world.jpg", "/home/hatch/workspace/abcollective-site/assets/word-world.jpg", "image/jpeg"),
     ("/assets/puzzle-lab.jpg", "/home/hatch/workspace/abcollective-site/assets/puzzle-lab.jpg", "image/jpeg"),
+    ("/fruit-farmer/index.html", "/home/hatch/workspace/abcollective-site/fruit-farmer/index.html", "text/html"),
+    ("/fruit-farmer/farmers-sheet.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmers-sheet.png", "image/png"),
+    ("/fruit-farmer/items-sheet.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/items-sheet.png", "image/png"),
+    ("/fruit-farmer/farmer-gerald.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-gerald.png", "image/png"),
+    ("/fruit-farmer/farmer-gatumbba.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-gatumbba.png", "image/png"),
+    ("/fruit-farmer/farmer-pakistan.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-pakistan.png", "image/png"),
+    ("/fruit-farmer/scene1-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene1-wide.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene1-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene1-tall.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene2-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene2-wide.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene2-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene2-tall.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene3-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene3-wide.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene3-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene3-tall.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene4-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene4-wide.jpg", "image/jpeg"),
+    ("/fruit-farmer/scene4-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene4-tall.jpg", "image/jpeg"),
+    ("/fruit-farmer/theme.mp3", "/home/hatch/workspace/abcollective-site/fruit-farmer/theme.mp3", "audio/mpeg"),
+    ("/assets/fruit-farmer.jpg", "/home/hatch/workspace/abcollective-site/assets/fruit-farmer.jpg", "image/jpeg"),
 ]
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
