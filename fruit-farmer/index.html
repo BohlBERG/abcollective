@@ -40,7 +40,8 @@ const ITEMS=[
 const FARMERS=[
  {frame:0,name:"Farmer Gerald"},
  {frame:1,name:"Farmer Gatumbba"},
- {frame:2,name:"Farmer Pakistan"}
+ {frame:2,name:"Farmer Pakistan"},
+ {frame:3,name:"Farmer Lydia"}
 ];
 const LEVELS=[
  {name:"Sunny Farm"},
@@ -181,6 +182,8 @@ let currentScreen="screen-mode";
 function show(name){
   if(!S) return;
   currentScreen=name;
+  // The win screen shows only its own contents: gameplay HUD pills are hidden there.
+  if(S.hudPills) S.hudPills.setVisible(name!=="screen-end");
   const map={"screen-mode":S.modeScreen,"screen-game":S.gameScreen,"screen-level":S.levelScreen,"screen-end":S.endScreen};
   Object.keys(map).forEach(k=>{
     const c=map[k]; if(!c) return;
@@ -311,6 +314,13 @@ function levelComplete(){
   show("screen-level");
 }
 function winGame(){
+  // Sweep any floating score texts still drifting in the game screen so the
+  // win screen opens clean (items themselves were already cleared in levelComplete).
+  if(S&&S.gameScreen){
+    S.gameScreen.list.slice().forEach(o=>{
+      if(o.type==="Text"){ S.tweens.killTweensOf(o); o.destroy(); }
+    });
+  }
   state.finalStars=state.score>=2800?3:state.score>=2000?2:state.score>=1200?1:0;
   sfxWin();
   if(S&&S.confetti){ S.confetti.start(); S.time.delayedCall(3000,()=>{ if(S.confetti) S.confetti.stop(); }); }
@@ -390,8 +400,16 @@ class FarmScene extends Phaser.Scene{
       startMusic();
       if(currentScreen==="screen-game"&&(!over||over.length===0)) this.dragging=true;
     });
-    this.input.on("pointerup",()=>{ this.dragging=false; });
-    this.input.on("pointerupoutside",()=>{ this.dragging=false; });
+    // Pointer follow: moving the mouse (or a finger on a trackpad) over the game
+    // steers the farmer to the pointer's x; touch/pen steer the same way while dragging.
+    this.followX=null; this.followMouse=false;
+    this.input.on("pointermove",(pointer)=>{
+      if(currentScreen!=="screen-game") return;
+      if(pointer.pointerType==="mouse"){ this.followX=pointer.x/stageW(); this.followMouse=true; }
+      else if(this.dragging){ this.followX=pointer.x/stageW(); this.followMouse=false; }
+    });
+    this.input.on("pointerup",(pointer)=>{ this.dragging=false; if(pointer.pointerType!=="mouse") this.followX=null; });
+    this.input.on("pointerupoutside",(pointer)=>{ this.dragging=false; if(pointer.pointerType!=="mouse") this.followX=null; });
 
     updateHud();
   }
@@ -406,10 +424,12 @@ class FarmScene extends Phaser.Scene{
     if(this.keyD&&this.keyD.isDown) mv+=1;
     if(this.holdDir) mv=this.holdDir;
     let fx=state.farmerXFrac;
-    if(mv!==0) fx+=mv*0.95*dt;
-    else if(this.dragging&&this.input.activePointer&&this.input.activePointer.isDown){
-      const tx=this.input.activePointer.x/W;
-      fx+=Phaser.Math.Clamp(tx-fx,-2.4*dt,2.4*dt);
+    if(mv!==0){
+      fx+=mv*0.52*dt; // medium keyboard/button speed (was 0.95 — reported too fast)
+      this.followX=null; this.followMouse=false; // keys/buttons take over; never snap back to a stale pointer spot
+    }
+    else if(this.followX!=null&&(this.followMouse||this.dragging)){
+      fx=this.followX; // pointer follow is positional: the farmer tracks the pointer x 1:1
     }
     state.farmerXFrac=Phaser.Math.Clamp(fx,60/W,1-60/W);
     if(this.farmerImg) this.farmerImg.x=state.farmerXFrac*W;
@@ -448,6 +468,10 @@ class FarmScene extends Phaser.Scene{
     }
     const chrome=this.add.container(0,0); chrome.setDepth(-10); this.chrome=chrome;
     const g=this.add.graphics(); chrome.add(g);
+    // Gameplay HUD pills (score / level / fruit / farmer name) live in their own
+    // container so the win screen can hide the whole group (see show()).
+    const pills=this.add.container(0,0); chrome.add(pills); this.hudPills=pills;
+    const pg=this.add.graphics(); pills.add(pg);
     // --- HUD bar (dark purple band) ---
     g.fillStyle(0x2a1a5e,1); g.fillRect(0,0,W,G.hudH);
     g.fillStyle(0xf2c230,1); g.fillRect(0,G.hudH-4,W,4);
@@ -469,9 +493,9 @@ class FarmScene extends Phaser.Scene{
     sndZone.on("pointerup",()=>{ initAudio(); toggleMute(); });
     // Cream "Arcade" pill — back to the arcade root.
     const mkPill=(pcx,pcy,w)=>{
-      g.fillStyle(0x000000,0.35); g.fillRoundedRect(pcx-w/2+3,pcy-22+4,w,44,14);
-      g.fillStyle(0x1b2560,1); g.fillRoundedRect(pcx-w/2,pcy-22,w,44,14);
-      g.lineStyle(3,0xf2c230,1); g.strokeRoundedRect(pcx-w/2,pcy-22,w,44,14);
+      pg.fillStyle(0x000000,0.35); pg.fillRoundedRect(pcx-w/2+3,pcy-22+4,w,44,14);
+      pg.fillStyle(0x1b2560,1); pg.fillRoundedRect(pcx-w/2,pcy-22,w,44,14);
+      pg.lineStyle(3,0xf2c230,1); pg.strokeRoundedRect(pcx-w/2,pcy-22,w,44,14);
     };
     let scoreCx,levelCx,fruitCx,pillY;
     if(port){
@@ -488,7 +512,7 @@ class FarmScene extends Phaser.Scene{
       mkPill(130,140,200);
       levelCx=130;
       this.farmerNameTxt=txt(250,140,FARMERS[state.farmer].name,{fontSize:"21px",color:"#ffe9a8"});
-      this.farmerNameTxt.setOrigin(0,0.5); chrome.add(this.farmerNameTxt);
+      this.farmerNameTxt.setOrigin(0,0.5); pills.add(this.farmerNameTxt);
     }else{
       pillY=33;
       g.fillStyle(0x000000,0.35); g.fillRoundedRect(478-82+3,pillY-22+4,164,44,14);
@@ -501,11 +525,11 @@ class FarmScene extends Phaser.Scene{
       mkPill(scoreCx,pillY,216); mkPill(levelCx,pillY,160); mkPill(fruitCx,pillY,200);
     }
     this.scoreText=txt(scoreCx,pillY,"Score: "+state.score,{fontSize:"21px",color:state.score<0?"#ff5a4d":"#ffffff"});
-    chrome.add(this.scoreText);
+    pills.add(this.scoreText);
     this.fruitText=txt(fruitCx,pillY,"Fruit: "+state.fruitCaught+"/"+FRUIT_PER_LEVEL,{fontSize:"20px",color:"#ffffff"});
-    chrome.add(this.fruitText);
+    pills.add(this.fruitText);
     this.levelText=txt(levelCx,port?140:pillY,"Level "+state.level,{fontSize:"20px",color:"#ffffff"});
-    chrome.add(this.levelText);
+    pills.add(this.levelText);
     // --- Main ribbon (cream, red stars at both ends) ---
     const ry=G.ribbonY, rh=G.ribbonH;
     g.fillStyle(0x000000,0.3); g.fillRoundedRect(29,ry+4,W-52,rh,8);
@@ -562,6 +586,7 @@ class FarmScene extends Phaser.Scene{
   }
   buildModeScreen(){
     const c=this.modeScreen;
+    c.removeAll(true); // same no-stacking rule as the other screens
     const add=(o)=>{ c.add(o); return o; };
     const P=geom().panel, port=isPort(), cx=CX();
     const hg=this.add.graphics(); add(hg);
@@ -569,8 +594,8 @@ class FarmScene extends Phaser.Scene{
     hg.fillStyle(0x6a3df0,0.9); hg.fillRoundedRect(cx-(port?330:340),hy-38,port?660:680,76,16);
     add(txt(cx,hy,"Choose Your Farmer!",{fontSize:port?"44px":"46px",color:"#ffb52e",stroke:"#7a3b00",strokeThickness:6,shadow:{offsetX:3,offsetY:3,color:"#000000",fill:false}}));
     add(txt(cx,P.y+(port?124:112),"Catch the fruit! Dodge the candy!",{fontSize:port?"24px":"25px",color:"#ffffff",wordWrap:{width:port?640:900},align:"center"}));
-    add(txt(cx,P.y+(port?158:142),"Move with ◀ ▶ keys, A and D, or drag your finger!",{fontSize:port?"19px":"20px",color:"#ffe9a8",wordWrap:{width:port?640:900},align:"center"}));
-    const fills=[0xffb52e,0x3ddc5a,0xff6b9d];
+    add(txt(cx,P.y+(port?158:142),"Move with ◀ ▶ keys, A and D, mouse, or drag your finger!",{fontSize:port?"19px":"20px",color:"#ffe9a8",wordWrap:{width:port?640:900},align:"center"}));
+    const fills=[0xffb52e,0x3ddc5a,0xff6b9d,0x3be8ff];
     const mkCard=(cardX,cardY,cardW,cardH,idx,dh,imY,nameY,nameFs)=>{
       const card=chunky(cardX,cardY,cardW,cardH,fills[idx],{border:0x101840,radius:16,rim:0xf2c230});
       c.add(card);
@@ -585,13 +610,17 @@ class FarmScene extends Phaser.Scene{
       return card;
     };
     if(port){
-      mkCard(cx,P.y+300,620,225,0,168,-20,76,"30px");
-      mkCard(cx,P.y+540,620,225,1,168,-20,76,"30px");
-      mkCard(cx,P.y+780,620,225,2,168,-20,76,"30px");
+      // 2x2 grid for the four farmers
+      mkCard(cx-158,P.y+380,300,320,0,118,-58,88,"25px");
+      mkCard(cx+158,P.y+380,300,320,1,118,-58,88,"25px");
+      mkCard(cx-158,P.y+720,300,320,2,118,-58,88,"25px");
+      mkCard(cx+158,P.y+720,300,320,3,118,-58,88,"25px");
     }else{
-      mkCard(cx-368,P.y+330,344,392,0,225,-78,144,"33px");
-      mkCard(cx,P.y+330,344,392,1,225,-78,144,"33px");
-      mkCard(cx+368,P.y+330,344,392,2,225,-78,144,"33px");
+      // All four farmers in a row
+      mkCard(cx-396,P.y+330,252,330,0,100,-70,102,"23px");
+      mkCard(cx-132,P.y+330,252,330,1,100,-70,102,"23px");
+      mkCard(cx+132,P.y+330,252,330,2,100,-70,102,"23px");
+      mkCard(cx+396,P.y+330,252,330,3,100,-70,102,"23px");
     }
     this.legendRow(c,cx,P.y+P.h-(port?44:40));
   }
@@ -624,6 +653,7 @@ class FarmScene extends Phaser.Scene{
   }
   buildLevelScreen(){
     const c=this.levelScreen;
+    c.removeAll(true); // rebuild from scratch: never stack a previous level's contents
     const add=(o)=>{ c.add(o); return o; };
     const P=geom().panel, port=isPort(), cx=CX();
     const next=Math.min(state.level+1,LEVELS.length);
@@ -640,6 +670,7 @@ class FarmScene extends Phaser.Scene{
   }
   buildEndScreen(){
     const c=this.endScreen;
+    c.removeAll(true); // rebuild from scratch: a previous win's farmer/score must never show through
     const add=(o)=>{ c.add(o); return o; };
     const P=geom().panel, port=isPort(), cx=CX();
     add(txt(cx,P.y+(port?84:64),"🏆 You Win! 🏆",{fontSize:port?"50px":"48px",stroke:"#000000",strokeThickness:6,wordWrap:{width:port?680:1000},align:"center"}));

@@ -62,6 +62,7 @@ FILES = [
     ("/fruit-farmer/farmer-gerald.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-gerald.png", "image/png"),
     ("/fruit-farmer/farmer-gatumbba.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-gatumbba.png", "image/png"),
     ("/fruit-farmer/farmer-pakistan.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-pakistan.png", "image/png"),
+    ("/fruit-farmer/farmer-lydia.png", "/home/hatch/workspace/abcollective-site/fruit-farmer/farmer-lydia.png", "image/png"),
     ("/fruit-farmer/scene1-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene1-wide.jpg", "image/jpeg"),
     ("/fruit-farmer/scene1-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene1-tall.jpg", "image/jpeg"),
     ("/fruit-farmer/scene2-wide.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene2-wide.jpg", "image/jpeg"),
