@@ -73,6 +73,21 @@ FILES = [
     ("/fruit-farmer/scene4-tall.jpg", "/home/hatch/workspace/abcollective-site/fruit-farmer/scene4-tall.jpg", "image/jpeg"),
     ("/fruit-farmer/theme.mp3", "/home/hatch/workspace/abcollective-site/fruit-farmer/theme.mp3", "audio/mpeg"),
     ("/assets/fruit-farmer.jpg", "/home/hatch/workspace/abcollective-site/assets/fruit-farmer.jpg", "image/jpeg"),
+    ("/journey-quest/index.html", "/home/hatch/workspace/abcollective-site/journey-quest/index.html", "text/html"),
+    ("/journey-quest/hero-dad.png", "/home/hatch/workspace/abcollective-site/journey-quest/hero-dad.png", "image/png"),
+    ("/journey-quest/hero-lydia.png", "/home/hatch/workspace/abcollective-site/journey-quest/hero-lydia.png", "image/png"),
+    ("/journey-quest/hero-locke.png", "/home/hatch/workspace/abcollective-site/journey-quest/hero-locke.png", "image/png"),
+    ("/journey-quest/icons-sheet.png", "/home/hatch/workspace/abcollective-site/journey-quest/icons-sheet.png", "image/png"),
+    ("/journey-quest/land1-wide.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land1-wide.jpg", "image/jpeg"),
+    ("/journey-quest/land1-tall.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land1-tall.jpg", "image/jpeg"),
+    ("/journey-quest/land2-wide.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land2-wide.jpg", "image/jpeg"),
+    ("/journey-quest/land2-tall.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land2-tall.jpg", "image/jpeg"),
+    ("/journey-quest/land3-wide.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land3-wide.jpg", "image/jpeg"),
+    ("/journey-quest/land3-tall.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land3-tall.jpg", "image/jpeg"),
+    ("/journey-quest/land4-wide.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land4-wide.jpg", "image/jpeg"),
+    ("/journey-quest/land4-tall.jpg", "/home/hatch/workspace/abcollective-site/journey-quest/land4-tall.jpg", "image/jpeg"),
+    ("/journey-quest/theme.mp3", "/home/hatch/workspace/abcollective-site/journey-quest/theme.mp3", "audio/mpeg"),
+    ("/assets/journey-quest.jpg", "/home/hatch/workspace/abcollective-site/assets/journey-quest.jpg", "image/jpeg"),
 ]
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):

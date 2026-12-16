@@ -1,0 +1,853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Journey Quest — abcollective Arcade</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100vh;height:100dvh;overflow:hidden}
+body{
+  font-family:"Arial Black","Arial Rounded MT Bold","Arial Bold",Arial,sans-serif;
+  color:#fff;
+  /* Deep starry indigo: any letterbox gutter reads as night sky. */
+  background-color:#1b1040;
+  overflow:hidden;
+}
+#game{position:absolute;inset:0;width:100%;height:100%}
+#game canvas{display:block}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<script src="../lib/phaser.min.js"></script>
+<script>
+"use strict";
+// ---------- Journey Quest ----------
+// A pass-and-play board game for Dad, Lydia (8) and Locke (5).
+// LOCKE CANNOT READ: every prompt and event is SPOKEN ALOUD and shown as
+// big pictures/symbols. Text is decoration only; gameplay never needs it.
+const PLAYERS=[
+ {key:"dad",  name:"Dad",   color:0x14b8a6, css:"#14b8a6"},
+ {key:"lydia",name:"Lydia", color:0x3ddc5a, css:"#3ddc5a"},
+ {key:"locke",name:"Locke", color:0x3b82f6, css:"#3b82f6"}
+];
+const LANDS=[
+ {name:"Sunny Meadow",     sub:"The journey begins!"},
+ {name:"Whispering Forest",sub:"Tall trees and fireflies!"},
+ {name:"Rocky Mountains",  sub:"Climb, climb, climb!"},
+ {name:"Starry Sky",       sub:"The Golden Castle is near!"}
+];
+const TOTAL=42, LAST=TOTAL-1; // spaces 0..41; space 41 is the Golden Castle gate
+const LAND_START=[0,11,22,33];
+function landOf(pos){ return pos>=33?3:pos>=22?2:pos>=11?1:0; }
+// Event spaces. frame = index into icons-sheet (star, rainbow, ladder,
+// slide, bird, chest, mud/snail, storm, mushroom).
+const EVENTS={
+ 3:{t:"star",    frame:0, d:0,  good:true,  title:"Star Power!",      line:"You found a star! Go again!"},
+ 6:{t:"chest",   frame:5, d:2,  good:true,  title:"Treasure Chest!",  line:"Treasure! Hop forward 2!"},
+ 9:{t:"bird",    frame:4, d:3,  good:true,  title:"Friendly Bird!",   line:"The bird flies you forward 3!"},
+ 13:{t:"mushroom",frame:8,d:-1, good:false, title:"Sleepy Mushroom!", line:"So sleepy... back 1."},
+ 16:{t:"ladder", frame:2, d:5,  good:true,  title:"A Ladder!",        line:"Climb the ladder! Forward 5!"},
+ 19:{t:"rainbow",frame:1, d:6,  good:true,  title:"Rainbow Bridge!",  line:"Ride the rainbow! Forward 6!"},
+ 24:{t:"slide",  frame:3, d:-3, good:false, title:"Wheee! A Slide!",  line:"Down the slide! Back 3."},
+ 27:{t:"star",   frame:0, d:0,  good:true,  title:"Star Power!",      line:"You found a star! Go again!"},
+ 30:{t:"mud",    frame:6, d:-2, good:false, title:"Mud Puddle!",      line:"Squelch! A snail is faster. Back 2."},
+ 34:{t:"storm",  frame:7, d:-3, good:false, title:"Storm Cloud!",     line:"Whoosh! The wind blows you back 3."},
+ 36:{t:"ladder", frame:2, d:4,  good:true,  title:"A Ladder!",        line:"Climb the ladder! Forward 4!"},
+ 39:{t:"bird",   frame:4, d:3,  good:true,  title:"Friendly Bird!",    line:"The bird flies you forward 3!"}
+};
+const NUMWORDS=["zero","one","two","three","four","five","six"];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+// ---------- Speech (Number Quest pattern; Locke cannot read) ----------
+let lastSpoken="";
+function speak(text){
+  lastSpoken=text;
+  if(muted) return;
+  try{
+    if(!window.speechSynthesis||!text)return;
+    window.speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(text);
+    u.rate=0.95; u.pitch=1.05;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+function repeatSpeech(){ if(lastSpoken) { const t=lastSpoken; speak(t); } }
+// ---------- Audio: Chiptune + SFX ----------
+let audioCtx=null,masterGain=null,musicGain=null,sfxGain=null,muted=false,musicStarted=false;
+let noiseBuffer=null;
+function initAudio(){
+  if(audioCtx) { if(audioCtx.state==="suspended") audioCtx.resume(); return; }
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+    audioCtx=new AC();
+    masterGain=audioCtx.createGain(); masterGain.gain.value=muted?0:0.2; masterGain.connect(audioCtx.destination);
+    musicGain=audioCtx.createGain(); musicGain.gain.value=0.9; musicGain.connect(masterGain);
+    sfxGain=audioCtx.createGain(); sfxGain.gain.value=1; sfxGain.connect(masterGain);
+    const len=audioCtx.sampleRate*0.5; noiseBuffer=audioCtx.createBuffer(1,len,audioCtx.sampleRate);
+    const d=noiseBuffer.getChannelData(0); for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+  }catch(e){ audioCtx=null; }
+}
+function midi(m){return 440*Math.pow(2,(m-69)/12);}
+function tone(freq,time,dur,type,vol,dest){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type;o.frequency.value=freq;
+  g.gain.setValueAtTime(vol,time); g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  o.connect(g);g.connect(dest||sfxGain);o.start(time);o.stop(time+dur+0.02);
+}
+function hat(time,vol){
+  if(!audioCtx||!noiseBuffer)return;
+  const s=audioCtx.createBufferSource();s.buffer=noiseBuffer;
+  const f=audioCtx.createBiquadFilter();f.type="highpass";f.frequency.value=7000;
+  const g=audioCtx.createGain();g.gain.setValueAtTime(vol,time);g.gain.exponentialRampToValueAtTime(0.001,time+0.05);
+  s.connect(f);f.connect(g);g.connect(musicGain);s.start(time);s.stop(time+0.07);
+}
+function noiseHit(time,dur,vol,freq){
+  if(!audioCtx||!noiseBuffer)return;
+  const s=audioCtx.createBufferSource();s.buffer=noiseBuffer; s.playbackRate.value=0.9+Math.random()*0.2;
+  const f=audioCtx.createBiquadFilter();f.type="bandpass";f.frequency.value=freq||1800; f.Q.value=0.8;
+  const g=audioCtx.createGain();g.gain.setValueAtTime(vol,time);g.gain.exponentialRampToValueAtTime(0.001,time+dur);
+  s.connect(f);f.connect(g);g.connect(sfxGain);s.start(time);s.stop(time+dur+0.02);
+}
+// A bright adventure tune (original), 8 bars, 64 eighth-notes.
+const MELODY=[72,76,79,76, 81,79,76,74, 76,79,81,84, 81,79,76,0, 74,76,77,81, 79,76,74,72, 74,71,72,0, 0,0,0,0,
+              72,76,79,76, 81,79,76,74, 76,79,81,84, 86,84,81,79, 81,79,76,74, 72,74,76,0, 79,0,76,0, 72,0,0,0];
+const BASS_MIDI=[48,55,53,50, 48,55,48,55]; // per bar roots: C G F G | C G C G
+let step=0,nextTime=0,schedulerTimer=null;
+function scheduleStep(s,t){
+  const bpm=126, eighth=60/bpm/2;
+  const m=MELODY[s%64];
+  if(m) tone(midi(m),t,eighth*0.92,"square",0.14,musicGain);
+  if(s%2===0){
+    const bar=Math.floor((s%64)/8);
+    const root=BASS_MIDI[bar];
+    const note=(s%4===2)?root+7:root;
+    tone(midi(note),t,eighth*1.7,"triangle",0.25,musicGain);
+  }
+  hat(t, s%2===0?0.07:0.04);
+}
+function scheduler(){
+  if(!audioCtx)return;
+  const eighth=60/126/2;
+  while(nextTime < audioCtx.currentTime+0.12){
+    scheduleStep(step,nextTime);
+    nextTime+=eighth; step++;
+  }
+}
+/* Suno theme (theme.mp3) is the primary background track once it lands;
+   the synth adventure loop is the automatic fallback so the game is never silent-broken. */
+let themeAudio=null,themeFailed=false,themePlaying=false;
+function startSynthMusic(){
+  if(!audioCtx||musicStarted)return;
+  musicStarted=true; step=0; nextTime=audioCtx.currentTime+0.06;
+  schedulerTimer=setInterval(scheduler,25);
+}
+function startMusic(){
+  initAudio(); if(!audioCtx||musicStarted||themePlaying)return;
+  if(!themeFailed){
+    if(!themeAudio){
+      try{
+        themeAudio=new Audio("theme.mp3");
+        themeAudio.loop=true; themeAudio.volume=0.35; themeAudio.preload="auto"; themeAudio.muted=muted;
+        themeAudio.addEventListener("error",function(){ themeFailed=true; themePlaying=false; themeAudio=null; startSynthMusic(); },true);
+      }catch(e){ themeFailed=true; themeAudio=null; }
+    }
+    if(themeAudio){
+      try{
+        const p=themeAudio.play();
+        if(p&&p.then){ p.then(function(){ themePlaying=true; }).catch(function(){ themeFailed=true; startSynthMusic(); }); }
+        else themePlaying=true;
+      }catch(e){ themeFailed=true; startSynthMusic(); }
+      return;
+    }
+  }
+  startSynthMusic();
+}
+function sfxDice(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; for(let i=0;i<7;i++) noiseHit(t+i*0.09,0.07,0.20,1500+Math.random()*900); }
+function sfxHop(n){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; tone(500+n*40,t,0.09,"square",0.16); tone(760+n*40,t+0.05,0.08,"square",0.12); }
+function sfxGood(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; [523,659,784,1047].forEach((f,i)=>tone(f,t+i*0.08,0.18,"square",0.2)); }
+function sfxBad(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; tone(392,t,0.16,"triangle",0.2); tone(330,t+0.14,0.16,"triangle",0.2); tone(262,t+0.28,0.24,"triangle",0.18); }
+function sfxStar(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; [784,988,1175,1568,1976].forEach((f,i)=>tone(f,t+i*0.06,0.16,"square",0.16)); }
+function sfxWind(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; for(let i=0;i<5;i++) noiseHit(t+i*0.1,0.16,0.07,600+i*260); }
+function sfxWin(){ if(!audioCtx||muted)return; const t=audioCtx.currentTime; [523,659,784,1047,784,1047,1319,1568,2093].forEach((f,i)=>tone(f,t+i*0.13,0.26,"square",0.2)); }
+// Mute is toggled from the in-canvas HUD sound button (no DOM header).
+function toggleMute(){
+  muted=!muted;
+  try{ if(masterGain&&audioCtx) masterGain.gain.setValueAtTime(muted?0:0.2,audioCtx.currentTime); }catch(e){}
+  try{ localStorage.setItem("journeyquest_muted",muted?"1":"0"); }catch(e){}
+  if(themeAudio) themeAudio.muted=muted;
+  if(muted){ try{ window.speechSynthesis&&window.speechSynthesis.cancel(); }catch(e){} }
+  if(S&&S.soundTxt) S.soundTxt.setText(muted?"🔇":"🔊");
+}
+try{ if(localStorage.getItem("journeyquest_muted")==="1") muted=true; }catch(e){}
+
+// ---------- Game State ----------
+let state={turn:0,pos:[-1,-1,-1],busy:true,page:0,wind:false,started:false,winner:-1,order:[],pendingEvent:null};
+let S=null; // Phaser scene, set in create()
+function cur(){ return state.turn; }
+function playerName(i){ return PLAYERS[i].name; }
+function isLastPlace(i){
+  const p=state.pos;
+  return p[i]<p[(i+1)%3] && p[i]<p[(i+2)%3];
+}
+// ---------- Orientation layout helpers ----------
+function stageW(){ return S?S.scale.width:1280; }
+function stageH(){ return S?S.scale.height:800; }
+function isPort(){ return stageH()>stageW(); }
+function CX(){ return stageW()/2; }
+function geom(){
+  const port=isPort(), W=stageW(), H=stageH();
+  if(port) return {port:true,hudH:124,ribbonY:134,ribbonH:46,
+    board:{x:26,y:196,w:W-52,h:H-196-24}};
+  return {port:false,hudH:66,ribbonY:76,ribbonH:46,
+    board:{x:36,y:140,w:W-72,h:H-140-24}};
+}
+// Board path: serpentine points for the spaces of one land page.
+// Returns one {x,y} per global space index on that page (start slot included at index -1 key "start").
+function pathPoints(land){
+  const B=geom().board, port=isPort();
+  const start=LAND_START[land];
+  const end=(land<3)?LAND_START[land+1]-1:LAST;
+  const n=end-start+1;
+  const cols=port?4:6, rows=Math.ceil(n/cols);
+  const pts={};
+  for(let i=0;i<n;i++){
+    const r=Math.floor(i/cols), cInRow=i%cols;
+    const c=(r%2===0)?cInRow:(cols-1-cInRow);
+    const fx=(c+0.5)/cols, fy=(r+0.5)/rows;
+    pts[start+i]={x:B.x+fx*B.w, y:B.y+fy*B.h};
+  }
+  // Start flag sits just before space 0 (only used on land 0).
+  pts[-1]={x:B.x+B.w*0.02, y:B.y+B.h*(port?0.10:0.16)};
+  return pts;
+}
+// ---------- Phaser display helpers ----------
+const FONT='"Arial Black","Arial Rounded MT Bold","Arial Bold",Arial,sans-serif';
+function txt(x,y,str,style){
+  const t=S.add.text(x,y,str,Object.assign({fontFamily:FONT,fontStyle:"bold",color:"#ffffff"},style||{}));
+  t.setOrigin(0.5,0.5); return t;
+}
+// Chunky kid button: shadow + rounded rect + border (house style).
+function chunky(x,y,w,h,fill,opts){
+  opts=opts||{};
+  const radius=opts.radius||8, border=opts.border!==undefined?opts.border:0x000000;
+  const c=S.add.container(x,y);
+  const g=S.add.graphics(); c.add(g);
+  const draw=(col)=>{
+    g.clear();
+    if(opts.rim!==undefined){ g.fillStyle(opts.rim,1); g.fillRoundedRect(-w/2-6,-h/2-6,w+12,h+12,radius+5); }
+    g.fillStyle(0x000000,1); g.fillRoundedRect(-w/2+5,-h/2+5,w,h,radius);
+    g.fillStyle(col,1); g.fillRoundedRect(-w/2,-h/2,w,h,radius);
+    if(opts.innerLight){ g.fillStyle(0xfff3a0,1); g.fillRoundedRect(-w/2+8,-h/2+8,w-16,Math.min(16,h/3),6); g.fillStyle(0xd9a400,1); g.fillRoundedRect(-w/2+8,h/2-24,w-16,16,6); }
+    g.lineStyle(5,border,1); g.strokeRoundedRect(-w/2,-h/2,w,h,radius);
+  };
+  draw(fill);
+  const zone=S.add.zone(0,0,w,h).setInteractive({useHandCursor:true}); c.add(zone);
+  c.setFill=(col)=>draw(col);
+  c.tapFn=null;
+  c.onTap=(fn)=>{ c.tapFn=fn; };
+  c.setEnabled=(on)=>{ if(on) zone.setInteractive({useHandCursor:true}); else zone.disableInteractive(); };
+  zone.on("pointerdown",()=>{ S.tweens.add({targets:c,scaleX:0.95,scaleY:0.95,duration:60}); });
+  zone.on("pointerup",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); if(c.tapFn) c.tapFn(); });
+  zone.on("pointerout",()=>{ S.tweens.add({targets:c,scaleX:1,scaleY:1,duration:80}); });
+  return c;
+}
+function drawSparkle(g,x,y,r,color){
+  g.fillStyle(color||0xffe14d,1);
+  g.fillPoints([{x:x,y:y-r},{x:x+r*0.28,y:y-r*0.28},{x:x+r,y:y},{x:x+r*0.28,y:y+r*0.28},{x:x,y:y+r},{x:x-r*0.28,y:y+r*0.28},{x:x-r,y:y},{x:x-r*0.28,y:y-r*0.28}],true);
+}
+function starPoints(cx,cy,outer,inner){
+  const pts=[];
+  for(let i=0;i<10;i++){
+    const r=i%2===0?outer:inner, a=-Math.PI/2+i*Math.PI/5;
+    pts.push({x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r});
+  }
+  return pts;
+}
+// ---------- Game flow ----------
+let currentScreen="screen-start";
+function show(name){
+  if(!S) return;
+  currentScreen=name;
+  const map={"screen-start":S.startScreen,"screen-game":S.gameScreen,"screen-end":S.endScreen};
+  Object.keys(map).forEach(k=>{
+    const c=map[k]; if(!c) return;
+    if(k===name){
+      c.setVisible(true); c.setAlpha(0); c.y+=24;
+      S.tweens.add({targets:c,alpha:1,y:c.y-24,duration:260,ease:"Quad.easeOut"});
+    } else c.setVisible(false);
+  });
+}
+function startGame(){
+  startMusic();
+  state.pos=[-1,-1,-1]; state.turn=0; state.winner=-1; state.order=[]; state.started=true;
+  state.page=0;
+  S.buildChrome();
+  S.buildBoard();
+  show("screen-game");
+  speak("Welcome to Journey Quest! Race to the Golden Castle! Dad goes first!");
+  S.time.delayedCall(1600,()=>{ if(state.started&&state.winner<0) beginTurn(false); });
+}
+function beginTurn(extra){
+  if(state.winner>=0) return;
+  const i=cur();
+  state.wind=isLastPlace(i);
+  state.page=landOf(Math.max(state.pos[i],0));
+  S.buildBoard();
+  S.setBanner(i,extra);
+  state.busy=false;
+  if(S.dice) S.dice.setEnabled(true);
+  if(state.wind){
+    sfxWind();
+    speak(playerName(i)+"'s turn! Tap the dice! The Helping Wind will help you!");
+  }else{
+    speak(playerName(i)+"'s turn! Tap the dice!"+(extra?" Go again!":""));
+  }
+}
+function rollDice(){
+  if(state.busy||state.winner>=0||currentScreen!=="screen-game") return;
+  state.busy=true;
+  if(S.dice) S.dice.setEnabled(false);
+  startMusic();
+  sfxDice();
+  const roll=1+Math.floor(Math.random()*6);
+  let ticks=0;
+  const timer=S.time.addEvent({delay:80,repeat:8,callback:()=>{
+    ticks++;
+    S.setDiceFace(1+Math.floor(Math.random()*6));
+    if(S.diceInner) S.diceInner.setAngle((Math.random()*10-5));
+  }});
+  S.time.delayedCall(760,()=>{
+    timer.remove(false);
+    if(S.diceInner) S.diceInner.setAngle(0);
+    S.setDiceFace(roll);
+    speak("You rolled "+NUMWORDS[roll]+"!");
+    const total=roll+(state.wind?1:0);
+    if(state.wind){
+      S.time.delayedCall(1100,()=>{ speak("The Helping Wind adds one more!"); sfxWind(); });
+      S.time.delayedCall(2100,()=>hopSteps(cur(),total,0,()=>afterMove()));
+    }else{
+      S.time.delayedCall(1100,()=>hopSteps(cur(),total,0,()=>afterMove()));
+    }
+  });
+}
+// Hop the token one space at a time. Logic is timer-driven (never tween-driven)
+// so a mid-move rotation rebuild cannot stall the chain.
+function hopSteps(player,steps,dir,done){
+  if(steps<=0){ done&&done(); return; }
+  const stepOnce=()=>{
+    let np=state.pos[player]+(dir<0?-1:1);
+    np=Math.max(0,Math.min(LAST,np));
+    state.pos[player]=np;
+    sfxHop(np%6);
+    S.animateHop(player,np);
+    S.updateRacers();
+    if(np>=LAST){ S.time.delayedCall(430,()=>{ done&&done(); }); return; }
+    if(landOf(np)!==state.page){
+      S.time.delayedCall(430,()=>{
+        state.page=landOf(np);
+        S.buildBoard();
+        if(steps-1>0) S.time.delayedCall(120,()=>hopSteps(player,steps-1,dir,done));
+        else { done&&done(); }
+      });
+      return;
+    }
+    if(steps-1>0) S.time.delayedCall(300,()=>hopSteps(player,steps-1,dir,done));
+    else S.time.delayedCall(330,()=>{ done&&done(); });
+  };
+  stepOnce();
+}
+function afterMove(){
+  const i=cur();
+  if(state.pos[i]>=LAST){ winGame(i); return; }
+  const ev=EVENTS[state.pos[i]];
+  if(ev){ showEvent(i,ev); return; }
+  endTurn();
+}
+function endTurn(){
+  state.turn=(state.turn+1)%3;
+  S.time.delayedCall(250,()=>beginTurn(false));
+}
+function showEvent(i,ev){
+  if(ev.good) sfxGood(); else sfxBad();
+  state.pendingEvent={i:i,ev:ev};
+  S.buildEventCard(i,ev);
+  speak(ev.title+" "+ev.line);
+}
+function applyEvent(i,ev){
+  state.pendingEvent=null;
+  S.hideEventCard();
+  if(ev.t==="star"){
+    S.time.delayedCall(350,()=>beginTurn(true));
+    return;
+  }
+  const steps=Math.abs(ev.d), dir=ev.d>0?1:-1;
+  S.time.delayedCall(300,()=>{
+    hopSteps(i,steps,dir,()=>{
+      if(state.pos[i]>=LAST){ winGame(i); return; }
+      endTurn(); // event moves never chain into more events
+    });
+  });
+}
+function winGame(i){
+  state.winner=i; state.busy=true;
+  sfxWin();
+  if(S.confetti){ S.confetti.start(); S.time.delayedCall(3400,()=>{ if(S.confetti) S.confetti.stop(); }); }
+  const rest=[0,1,2].filter(p=>p!==i).sort((a,b)=>state.pos[b]-state.pos[a]);
+  state.order=[i].concat(rest);
+  speak("Hooray! "+playerName(i)+" reached the Golden Castle! "+playerName(i)+" wins!");
+  S.time.delayedCall(500,()=>{ S.buildEndScreen(); show("screen-end"); });
+}
+// ---------- Phaser scene ----------
+class JourneyScene extends Phaser.Scene{
+  constructor(){ super("journey"); }
+  preload(){
+    this.load.image("hero-dad","hero-dad.png");
+    this.load.image("hero-lydia","hero-lydia.png");
+    this.load.image("hero-locke","hero-locke.png");
+    this.load.spritesheet("icons","icons-sheet.png",{frameWidth:300,frameHeight:300});
+    for(let n=1;n<=4;n++){
+      this.load.image("land"+n+"-wide","land"+n+"-wide.jpg");
+      this.load.image("land"+n+"-tall","land"+n+"-tall.jpg");
+    }
+  }
+  create(){
+    S=this;
+    const mkStar=(fill)=>{
+      const g=this.add.graphics();
+      g.fillStyle(fill,1); g.lineStyle(3,0x000000,1);
+      const pts=starPoints(28,28,26,11);
+      g.beginPath(); g.moveTo(pts[0].x,pts[0].y); pts.slice(1).forEach(p=>g.lineTo(p.x,p.y)); g.closePath(); g.fillPath(); g.strokePath();
+      return g;
+    };
+    const sg=mkStar(0xffd93b); sg.generateTexture("star-gold",56,56); sg.destroy();
+    const cg=this.add.graphics(); cg.fillStyle(0xffffff,1); cg.fillRect(0,0,14,18); cg.generateTexture("confetti",14,18); cg.destroy();
+    ["hero-dad","hero-lydia","hero-locke","icons"].forEach(k=>{ if(this.textures.exists(k)) this.textures.get(k).setFilter(Phaser.Textures.FilterMode.NEAREST); });
+
+    this.startScreen=this.add.container(0,0);
+    this.gameScreen=this.add.container(0,0);
+    this.endScreen=this.add.container(0,0);
+    this.buildChrome();
+    this.buildStartScreen();
+    this.buildBoard();
+    this.buildEndScreen();
+    this.gameScreen.setVisible(false);
+    this.endScreen.setVisible(false);
+    window.addEventListener("resize",relayoutCheck);
+    window.addEventListener("orientationchange",relayoutCheck);
+    if(this.scale&&this.scale.on) this.scale.on("orientationchange",relayoutCheck);
+
+    this.confetti=this.add.particles(0,0,"confetti",{
+      x:{min:0,max:stageW()}, y:-20, lifespan:3400, speedY:{min:160,max:360}, speedX:{min:-40,max:40},
+      rotate:{min:0,max:360}, tint:[0xffd93b,0xff6b9d,0x3ddc5a,0x3be8ff,0xff9f2e,0xffffff],
+      scale:{min:0.6,max:1.15}, quantity:2, frequency:55, emitting:false
+    });
+    this.confetti.setDepth(60);
+    this.input.on("pointerdown",()=>{ startMusic(); });
+  }
+  // ----- Chrome: HUD band, ribbon, racers strip -----
+  buildChrome(){
+    if(this.chrome){ this.chrome.removeAll(true); this.chrome.destroy(); this.chrome=null; }
+    if(this.bgImg){ this.bgImg.destroy(); this.bgImg=null; }
+    const W=stageW(), H=stageH(), cx=W/2, G=geom(), port=G.port;
+    const bgKey="land"+(state.page+1)+(port?"-tall":"-wide");
+    if(this.textures.exists(bgKey)){
+      const img=this.add.image(cx,H/2,bgKey);
+      img.setScale(Math.max(W/img.width,H/img.height));
+      img.setDepth(-30); this.bgImg=img;
+    }
+    const chrome=this.add.container(0,0); chrome.setDepth(-10); this.chrome=chrome;
+    const g=this.add.graphics(); chrome.add(g);
+    g.fillStyle(0x2a1a5e,1); g.fillRect(0,0,W,G.hudH);
+    g.fillStyle(0xf2c230,1); g.fillRect(0,G.hudH-4,W,4);
+    const row1cy=port?31:33;
+    g.fillStyle(0x1b1040,1); g.fillRoundedRect(14,row1cy-24,48,48,8);
+    g.lineStyle(3,0xff9f2e,1); g.strokeRoundedRect(14,row1cy-24,48,48,8);
+    const starI=this.add.image(38,row1cy,"star-gold"); starI.setDisplaySize(38,38); chrome.add(starI);
+    const title=txt(74,row1cy,"★ JOURNEY QUEST ★",{fontSize:port?"23px":"27px",color:"#ffb52e",stroke:"#7a3b00",strokeThickness:5,shadow:{offsetX:3,offsetY:3,color:"#c21807",fill:true}});
+    title.setOrigin(0,0.5); chrome.add(title);
+    // Sound toggle (right end of row 1)
+    const sndCx=W-40, sndCy=row1cy;
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(sndCx-23+3,sndCy-23+4,46,46,10);
+    g.fillStyle(0x14b8a6,1); g.fillRoundedRect(sndCx-23,sndCy-23,46,46,10);
+    g.lineStyle(3,0x0f766e,1); g.strokeRoundedRect(sndCx-23,sndCy-23,46,46,10);
+    this.soundTxt=txt(sndCx,sndCy,muted?"🔇":"🔊",{fontSize:"22px"}); chrome.add(this.soundTxt);
+    const sndZone=this.add.zone(sndCx,sndCy,46,46).setInteractive({useHandCursor:true}); chrome.add(sndZone);
+    sndZone.on("pointerup",()=>{ initAudio(); toggleMute(); });
+    // Hear-it-again button (repeats the last spoken prompt — vital for Locke)
+    const hearCx=W-96;
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(hearCx-23+3,sndCy-23+4,46,46,10);
+    g.fillStyle(0x6a3df0,1); g.fillRoundedRect(hearCx-23,sndCy-23,46,46,10);
+    g.lineStyle(3,0x4a1a8a,1); g.strokeRoundedRect(hearCx-23,sndCy-23,46,46,10);
+    chrome.add(txt(hearCx,sndCy,"👂",{fontSize:"21px"}));
+    const hearZone=this.add.zone(hearCx,sndCy,46,46).setInteractive({useHandCursor:true}); chrome.add(hearZone);
+    hearZone.on("pointerup",()=>{ initAudio(); repeatSpeech(); });
+    // Cream "Arcade" pill
+    const arcY=port?92:33, arcCx=port?100:478;
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(arcCx-76+3,arcY-22+4,152,44,14);
+    g.fillStyle(0xfff7d6,1); g.fillRoundedRect(arcCx-76,arcY-22,152,44,14);
+    g.lineStyle(3,0xf2c230,1); g.strokeRoundedRect(arcCx-76,arcY-22,152,44,14);
+    chrome.add(txt(arcCx,arcY,"🏠 Arcade",{fontSize:"19px",color:"#101840"}));
+    const arcZone=this.add.zone(arcCx,arcY,152,44).setInteractive({useHandCursor:true}); chrome.add(arcZone);
+    arcZone.on("pointerup",()=>{ window.location.href="/"; });
+    // Racers strip: portrait + progress bar for each player (portrait row 2 / landscape right side)
+    this.racerBars=[];
+    const stripY=port?92:33;
+    const stripStartX=port?300:600;
+    PLAYERS.forEach((p,idx)=>{
+      const bx=stripStartX+idx*(port?158:178);
+      if(bx+120>W-130&&!port) return; // landscape: keep clear of hear/sound buttons
+      const face=this.add.image(bx,stripY,"hero-"+p.key);
+      const fh=40; face.setDisplaySize(fh*face.width/face.height,fh); chrome.add(face);
+      const bgBar=this.add.graphics(); chrome.add(bgBar);
+      bgBar.fillStyle(0x000000,0.45); bgBar.fillRoundedRect(bx+26,stripY-8,86,16,8);
+      const bar=this.add.graphics(); chrome.add(bar);
+      this.racerBars.push({bar:bar,x:bx+28,y:stripY-6,w:82,h:12,color:p.color});
+      chrome.add(txt(bx+69,stripY+18,p.name,{fontSize:"12px",color:"#ffffff"}));
+    });
+    this.updateRacers();
+    // Ribbon: current land name
+    const ry=G.ribbonY, rh=G.ribbonH;
+    g.fillStyle(0x000000,0.3); g.fillRoundedRect(29,ry+4,W-52,rh,8);
+    g.fillStyle(0xfff7d6,1); g.fillRoundedRect(26,ry,W-52,rh,8);
+    g.fillStyle(0xe8d9a0,1); g.fillTriangle(26,ry+5,54,ry+rh/2,26,ry+rh-5);
+    g.fillStyle(0xe8d9a0,1); g.fillTriangle(W-26,ry+5,W-54,ry+rh/2,W-26,ry+rh-5);
+    const sg2=this.add.graphics(); chrome.add(sg2);
+    drawSparkle(sg2,50,ry+rh/2,12,0xff3b30); drawSparkle(sg2,W-50,ry+rh/2,12,0xff3b30);
+    const land=LANDS[state.page];
+    this.ribbonText=txt(cx,ry+rh/2,land.name+" — "+land.sub,{fontSize:port?"21px":"24px",color:"#101840",wordWrap:{width:W-170},align:"center"});
+    chrome.add(this.ribbonText);
+    this.children.bringToTop(this.startScreen); this.children.bringToTop(this.gameScreen); this.children.bringToTop(this.endScreen);
+    if(this.confetti) this.children.bringToTop(this.confetti);
+  }
+  updateRacers(){
+    if(!this.racerBars) return;
+    this.racerBars.forEach((rb,idx)=>{
+      const frac=Math.max(0,(state.pos[idx]+1)/TOTAL);
+      rb.bar.clear();
+      rb.bar.fillStyle(rb.color,1);
+      if(frac>0.02) rb.bar.fillRoundedRect(rb.x,rb.y,Math.max(10,rb.w*frac),rb.h,6);
+    });
+  }
+  // ----- Start screen -----
+  buildStartScreen(){
+    const c=this.startScreen;
+    c.removeAll(true);
+    const add=(o)=>{ c.add(o); return o; };
+    const port=isPort(), cx=CX(), W=stageW(), H=stageH();
+    const panelY=port?300:210, panelH=port?760:520;
+    const g=this.add.graphics(); add(g);
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(cx-(port?330:470)+6,panelY+8,(port?660:940),panelH,22);
+    g.fillStyle(0x1e1e5a,0.94); g.fillRoundedRect(cx-(port?330:470),panelY,(port?660:940),panelH,22);
+    g.lineStyle(6,0xf2c230,1); g.strokeRoundedRect(cx-(port?330:470),panelY,(port?660:940),panelH,22);
+    add(txt(cx,panelY+58,"JOURNEY QUEST",{fontSize:port?"46px":"54px",color:"#ffb52e",stroke:"#7a3b00",strokeThickness:6}));
+    add(txt(cx,panelY+112,"Race to the Golden Castle!",{fontSize:port?"24px":"27px",color:"#ffffff"}));
+    const faceY=panelY+(port?300:262);
+    PLAYERS.forEach((p,idx)=>{
+      const fx=cx+(idx-1)*(port?205:250);
+      const ring=this.add.graphics(); add(ring);
+      ring.fillStyle(p.color,1); ring.fillCircle(fx,faceY,port?78:84);
+      ring.lineStyle(5,0x101840,1); ring.strokeCircle(fx,faceY,port?78:84);
+      const im=this.add.image(fx,faceY+8,"hero-"+p.key);
+      const dh=port?128:138; im.setDisplaySize(dh*im.width/im.height,dh); im.setOrigin(0.5,0.56); add(im);
+      add(txt(fx,faceY+(port?106:114),p.name,{fontSize:port?"27px":"29px",color:"#ffffff",stroke:"#101840",strokeThickness:4}));
+    });
+    add(txt(cx,panelY+(port?478:428),"Take turns. Tap the dice. First to the castle wins!",{fontSize:port?"21px":"23px",color:"#ffe9a8",wordWrap:{width:port?600:860},align:"center"}));
+    const b=chunky(cx,panelY+(port?620:478),port?440:420,port?96:84,0x3ddc5a,{border:0x101840,radius:16,innerLight:true}); add(b);
+    b.add(txt(0,0,"▶ START",{fontSize:port?"34px":"32px",color:"#101840"}));
+    b.onTap(()=>startGame());
+    if(port) add(txt(cx,panelY+700,"Grown-ups: every turn is read aloud for Locke.",{fontSize:"17px",color:"#bdb8e8",wordWrap:{width:600},align:"center"}));
+  }
+  // ----- Board (one land page) -----
+  buildBoard(){
+    const gs=this.gameScreen;
+    if(this.boardLayer){ this.boardLayer.removeAll(true); this.boardLayer.destroy(); this.boardLayer=null; }
+    // Background art follows the page
+    const port=isPort();
+    const bgKey="land"+(state.page+1)+(port?"-tall":"-wide");
+    if(this.bgImg&&this.textures.exists(bgKey)){
+      this.bgImg.setTexture(bgKey);
+      this.bgImg.setScale(Math.max(stageW()/this.bgImg.width,stageH()/this.bgImg.height));
+      this.bgImg.setPosition(CX(),stageH()/2);
+    }
+    if(this.ribbonText) this.ribbonText.setText(LANDS[state.page].name+" — "+LANDS[state.page].sub);
+    const layer=this.add.container(0,0); gs.add(layer); this.boardLayer=layer;
+    const pts=pathPoints(state.page);
+    this.pagePts=pts;
+    const g=this.add.graphics(); layer.add(g);
+    const start=LAND_START[state.page];
+    const end=(state.page<3)?LAND_START[state.page+1]-1:LAST;
+    // Trail line connecting the stones
+    g.lineStyle(10,0x000000,0.18);
+    g.beginPath();
+    let first=true;
+    for(let p=start;p<=end;p++){ const q=pts[p]; if(first){ g.moveTo(q.x,q.y); first=false; } else g.lineTo(q.x,q.y); }
+    g.strokePath();
+    // Stones
+    this.spacePts=pts;
+    for(let p=start;p<=end;p++){
+      const q=pts[p], ev=EVENTS[p], isCastle=(p===LAST);
+      const r=isCastle?(port?46:42):(port?36:33);
+      g.fillStyle(0x000000,0.25); g.fillCircle(q.x+4,q.y+6,r);
+      g.fillStyle(isCastle?0xffd93b:(ev?(ev.good?0xffe9a8:0xd8d4f0):0xfff7d6),1);
+      g.fillCircle(q.x,q.y,r);
+      g.lineStyle(isCastle?6:4,isCastle?0xff9f2e:0x8a5a00,1); g.strokeCircle(q.x,q.y,r);
+      if(isCastle){
+        const st=this.add.image(q.x,q.y-2,"star-gold"); st.setDisplaySize(r*1.15,r*1.15); layer.add(st);
+      }else if(ev){
+        const im=this.add.image(q.x,q.y,"icons",ev.frame);
+        const s=r*1.5; im.setDisplaySize(s,s); layer.add(im);
+      }else{
+        layer.add(txt(q.x,q.y+1,"•",{fontSize:"26px",color:"#c9a227"}));
+      }
+    }
+    // Start flag on land 0
+    if(state.page===0){
+      const sp=pts[-1];
+      const fg=this.add.graphics(); layer.add(fg);
+      fg.lineStyle(5,0x8a5a00,1); fg.lineBetween(sp.x,sp.y+26,sp.x,sp.y-30);
+      fg.fillStyle(0xff3b30,1); fg.fillTriangle(sp.x,sp.y-30,sp.x,sp.y-12,sp.x+26,sp.y-21);
+      layer.add(txt(sp.x+4,sp.y+44,"START",{fontSize:"15px",color:"#ffffff",stroke:"#101840",strokeThickness:3}));
+    }
+    // Tokens for players on this page
+    this.tokenImgs={};
+    PLAYERS.forEach((p,idx)=>{
+      const pos=state.pos[idx];
+      const onPage=(pos===-1&&state.page===0)||(pos>=start&&pos<=end);
+      if(!onPage) return;
+      const im=this.add.image(0,0,"hero-"+p.key);
+      im.setOrigin(0.5,1);
+      layer.add(im);
+      this.tokenImgs[idx]=im;
+    });
+    this.placeTokens(false);
+    this.buildBanner(layer);
+    this.buildDice(layer);
+    if(this.eventLayer){ this.eventLayer.removeAll(true); this.eventLayer.destroy(); this.eventLayer=null; }
+    // If a rotation rebuild lands while an event card is open, re-show the card
+    // so the game never waits on a tap that can no longer happen.
+    if(state.pendingEvent) this.buildEventCard(state.pendingEvent.i,state.pendingEvent.ev);
+    this.updateRacers();
+    this.children.bringToTop(this.gameScreen);
+    if(this.confetti) this.children.bringToTop(this.confetti);
+  }
+  placeTokens(animate){
+    if(!this.tokenImgs||!this.pagePts) return;
+    const port=isPort();
+    const byPos={};
+    PLAYERS.forEach((p,idx)=>{ const k=state.pos[idx]; (byPos[k]=byPos[k]||[]).push(idx); });
+    Object.keys(this.tokenImgs).forEach(k=>{
+      const idx=+k, im=this.tokenImgs[idx];
+      const pos=state.pos[idx];
+      const q=this.pagePts[pos]; if(!q) return;
+      const group=byPos[pos]||[idx];
+      const slot=group.indexOf(idx), n=group.length;
+      const offs=n===1?[[0,0]]:n===2?[[-24,0],[24,0]]:[[-28,0],[28,0],[0,-6]];
+      const o=offs[Math.min(slot,offs.length-1)];
+      const dh=port?96:88;
+      im.setDisplaySize(dh*im.width/im.height,dh);
+      im.setPosition(q.x+o[0],q.y-6+o[1]);
+      im.setDepth(10+idx);
+    });
+  }
+  animateHop(player,pos){
+    // Snap logic position first; bounce the image if it is on this page.
+    this.placeTokens(false);
+    const im=this.tokenImgs?this.tokenImgs[player]:null;
+    if(im){
+      const baseY=im.y;
+      this.tweens.add({targets:im,y:baseY-30,duration:150,yoyo:true,ease:"Quad.easeOut"});
+    }
+  }
+  // ----- Turn banner -----
+  buildBanner(layer){
+    if(this.banner){ this.banner.removeAll(true); this.banner.destroy(); this.banner=null; }
+    const port=isPort(), B=geom().board;
+    const bw=port?560:520, bh=port?118:104;
+    const bx=CX(), by=B.y+bh/2-6;
+    const c=this.add.container(bx,by); layer.add(c); this.banner=c;
+    const g=this.add.graphics(); c.add(g);
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(-bw/2+4,-bh/2+6,bw,bh,18);
+    g.fillStyle(0x1b1040,0.92); g.fillRoundedRect(-bw/2,-bh/2,bw,bh,18);
+    g.lineStyle(4,0xf2c230,1); g.strokeRoundedRect(-bw/2,-bh/2,bw,bh,18);
+    this.bannerFace=this.add.image(-bw/2+58,6,"hero-dad"); this.bannerFace.setOrigin(0.5,0.62); c.add(this.bannerFace);
+    this.bannerName=txt(-bw/2+118,-20,"",{fontSize:port?"31px":"30px",color:"#ffffff"}); this.bannerName.setOrigin(0,0.5); c.add(this.bannerName);
+    this.bannerSub=txt(-bw/2+118,22,"",{fontSize:port?"21px":"20px",color:"#ffe9a8"}); this.bannerSub.setOrigin(0,0.5); c.add(this.bannerSub);
+    this.bannerWind=this.add.container(bw/2-52,0); c.add(this.bannerWind);
+    const wg=this.add.graphics(); this.bannerWind.add(wg);
+    wg.fillStyle(0x3be8ff,1); wg.fillCircle(0,0,30);
+    wg.lineStyle(4,0x101840,1); wg.strokeCircle(0,0,30);
+    wg.lineStyle(5,0xffffff,1);
+    wg.beginPath(); wg.moveTo(-14,-6); wg.lineTo(10,-6); wg.lineTo(16,-14); wg.strokePath();
+    wg.beginPath(); wg.moveTo(-16,6); wg.lineTo(8,6); wg.lineTo(14,-2); wg.strokePath();
+    this.bannerWind.add(txt(0,22,"+1",{fontSize:"17px",color:"#101840"}));
+    this.bannerWind.setVisible(false);
+  }
+  setBanner(i,extra){
+    if(!this.banner) return;
+    const p=PLAYERS[i];
+    if(this.bannerFace){
+      this.bannerFace.setTexture("hero-"+p.key);
+      const dh=isPort()?96:88;
+      this.bannerFace.setDisplaySize(dh*this.bannerFace.width/this.bannerFace.height,dh);
+    }
+    if(this.bannerName) this.bannerName.setText(p.name+"'s turn!");
+    if(this.bannerSub) this.bannerSub.setText(extra?"Go again! Tap the dice!":"Tap the dice!");
+    if(this.bannerWind) this.bannerWind.setVisible(!!state.wind);
+    this.tweens.add({targets:this.banner,scaleX:1.04,scaleY:1.04,duration:160,yoyo:true,ease:"Quad.easeOut"});
+  }
+  // ----- Dice -----
+  buildDice(layer){
+    const port=isPort(), W=stageW(), H=stageH();
+    const size=port?132:124;
+    const dx=W-size/2-(port?30:44), dy=H-size/2-26;
+    const c=chunky(dx,dy,size,size,0xfff7d6,{border:0x101840,radius:20,rim:0xf2c230});
+    layer.add(c); this.dice=c;
+    const inner=this.add.container(0,0); c.add(inner); this.diceInner=inner;
+    this.dicePips=this.add.graphics(); inner.add(this.dicePips);
+    this.diceSize=size;
+    this.setDiceFace(6);
+    c.onTap(()=>rollDice());
+    c.setEnabled(false);
+    const lbl=txt(dx,dy-size/2-24,"TAP!",{fontSize:port?"22px":"21px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:4});
+    layer.add(lbl);
+    this.tweens.add({targets:lbl,alpha:0.25,duration:620,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+  }
+  setDiceFace(n){
+    if(!this.dicePips) return;
+    const g=this.dicePips, s=this.diceSize||124, u=s*0.26;
+    g.clear();
+    g.fillStyle(0x101840,1);
+    const P={1:[[0,0]],2:[[-u,-u],[u,u]],3:[[-u,-u],[0,0],[u,u]],4:[[-u,-u],[u,-u],[-u,u],[u,u]],5:[[-u,-u],[u,-u],[0,0],[-u,u],[u,u]],6:[[-u,-u],[u,-u],[-u,0],[u,0],[-u,u],[u,u]]};
+    (P[n]||P[6]).forEach(pt=>g.fillCircle(pt[0],pt[1],s*0.095));
+  }
+  // ----- Event card -----
+  buildEventCard(i,ev){
+    if(this.eventLayer){ this.eventLayer.removeAll(true); this.eventLayer.destroy(); this.eventLayer=null; }
+    const layer=this.add.container(0,0); layer.setDepth(40); this.gameScreen.add(layer); this.eventLayer=layer;
+    const W=stageW(), H=stageH(), cx=CX(), cy=H/2, port=isPort();
+    const cw=port?600:620, ch=port?600:520;
+    const dim=this.add.graphics(); layer.add(dim);
+    dim.fillStyle(0x000000,0.45); dim.fillRect(0,0,W,H);
+    const g=this.add.graphics(); layer.add(g);
+    g.fillStyle(0x000000,0.4); g.fillRoundedRect(cx-cw/2+6,cy-ch/2+10,cw,ch,24);
+    g.fillStyle(ev.good?0xfff7d6:0xe8e6f5,1); g.fillRoundedRect(cx-cw/2,cy-ch/2,cw,ch,24);
+    g.lineStyle(7,ev.good?0xf2c230:0x6a6a9a,1); g.strokeRoundedRect(cx-cw/2,cy-ch/2,cw,ch,24);
+    const icon=this.add.image(cx,cy-ch/2+(port?168:150),"icons",ev.frame);
+    icon.setDisplaySize(port?230:200,port?230:200); layer.add(icon);
+    this.tweens.add({targets:icon,scaleX:icon.scaleX*1.07,scaleY:icon.scaleY*1.07,duration:420,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+    layer.add(txt(cx,cy-ch/2+(port?330:288),ev.title,{fontSize:port?"40px":"38px",color:"#101840",wordWrap:{width:cw-60},align:"center"}));
+    layer.add(txt(cx,cy-ch/2+(port?396:344),ev.line,{fontSize:port?"27px":"26px",color:"#3a3a6a",wordWrap:{width:cw-70},align:"center"}));
+    const face=this.add.image(cx-cw/2+74,cy+ch/2-64,"hero-"+PLAYERS[i].key);
+    const fh=86; face.setDisplaySize(fh*face.width/face.height,fh); layer.add(face);
+    const b=chunky(cx+40,cy+ch/2-64,port?300:320,port?84:76,ev.good?0x3ddc5a:0xffb52e,{border:0x101840,radius:14,innerLight:true});
+    layer.add(b);
+    b.add(txt(0,0,"▶ GO!",{fontSize:port?"30px":"28px",color:"#101840"}));
+    let tapped=false;
+    b.onTap(()=>{ if(tapped) return; tapped=true; applyEvent(i,ev); });
+    const zone=this.add.zone(cx,cy,cw,ch).setInteractive(); layer.add(zone);
+    zone.on("pointerup",()=>{ if(tapped) return; tapped=true; applyEvent(i,ev); });
+    layer.setAlpha(0); layer.y+=20;
+    this.tweens.add({targets:layer,alpha:1,y:layer.y-20,duration:240,ease:"Quad.easeOut"});
+  }
+  hideEventCard(){
+    if(this.eventLayer){ this.eventLayer.removeAll(true); this.eventLayer.destroy(); this.eventLayer=null; }
+  }
+  // ----- Win screen (built fresh every time — no stacked ghosts) -----
+  buildEndScreen(){
+    const c=this.endScreen;
+    c.removeAll(true); // rebuild from scratch: a previous win must never show through
+    if(state.winner<0||state.order.length<3) return; // nothing to show yet (startup/relayout)
+    const add=(o)=>{ c.add(o); return o; };
+    const port=isPort(), cx=CX(), W=stageW(), H=stageH();
+    const w=state.winner, winner=PLAYERS[w];
+    const panelY=port?250:170, panelH=port?840:560, panelW=port?660:940;
+    const g=this.add.graphics(); add(g);
+    g.fillStyle(0x000000,0.35); g.fillRoundedRect(cx-panelW/2+6,panelY+8,panelW,panelH,22);
+    g.fillStyle(0x1e1e5a,0.95); g.fillRoundedRect(cx-panelW/2,panelY,panelW,panelH,22);
+    g.lineStyle(6,0xf2c230,1); g.strokeRoundedRect(cx-panelW/2,panelY,panelW,panelH,22);
+    add(txt(cx,panelY+54,"🏆 "+winner.name+" Wins! 🏆",{fontSize:port?"40px":"44px",color:"#ffd93b",stroke:"#7a3b00",strokeThickness:5,wordWrap:{width:panelW-50},align:"center"}));
+    // Podium: winner centre-tall, 2nd left, 3rd right
+    const podBaseY=panelY+(port?520:400);
+    const steps=[{p:state.order[1],x:cx-(port?190:250),h:port?90:80},{p:w,x:cx,h:port?150:130},{p:state.order[2],x:cx+(port?190:250),h:port?70:64}];
+    steps.forEach((s,si)=>{
+      const pg=this.add.graphics(); add(pg);
+      pg.fillStyle(si===1?0xf2c230:0x8a93b8,1); pg.fillRect(s.x-62,podBaseY-s.h,124,s.h);
+      pg.lineStyle(4,0x101840,1); pg.strokeRect(s.x-62,podBaseY-s.h,124,s.h);
+      const im=this.add.image(s.x,podBaseY-s.h+6,"hero-"+PLAYERS[s.p].key);
+      const dh=port?132:118; im.setDisplaySize(dh*im.width/im.height,dh); im.setOrigin(0.5,1); add(im);
+      if(si===1){
+        // Crown for the winner (drawn, gold)
+        const cg2=this.add.graphics(); add(cg2);
+        const topY=podBaseY-s.h+6-dh-6;
+        cg2.fillStyle(0xffd93b,1);
+        cg2.fillPoints([{x:s.x-30,y:topY+22},{x:s.x-30,y:topY-8},{x:s.x-14,y:topY+8},{x:s.x,y:topY-14},{x:s.x+14,y:topY+8},{x:s.x+30,y:topY-8},{x:s.x+30,y:topY+22}],true);
+        cg2.lineStyle(3,0x8a5a00,1);
+        cg2.strokePoints([{x:s.x-30,y:topY+22},{x:s.x-30,y:topY-8},{x:s.x-14,y:topY+8},{x:s.x,y:topY-14},{x:s.x+14,y:topY+8},{x:s.x+30,y:topY-8},{x:s.x+30,y:topY+22}],false);
+        cg2.fillStyle(0xff3b30,1); cg2.fillCircle(s.x,topY+12,5);
+        this.tweens.add({targets:im,y:im.y-10,duration:380,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+      }else{
+        this.tweens.add({targets:im,y:im.y-6,duration:300+si*90,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+      }
+      add(txt(s.x,podBaseY+26,PLAYERS[s.p].name,{fontSize:"22px",color:"#ffffff",stroke:"#101840",strokeThickness:3}));
+    });
+    // Final order by pictures
+    const orderY=podBaseY+(port?86:64);
+    add(txt(cx,orderY,"Final order:",{fontSize:"20px",color:"#ffe9a8"}));
+    state.order.forEach((p,idx)=>{
+      const fx=cx+(idx-1)*(port?150:170);
+      const im=this.add.image(fx,orderY+(port?62:56),"hero-"+PLAYERS[p].key);
+      const dh=64; im.setDisplaySize(dh*im.width/im.height,dh); add(im);
+      add(txt(fx,orderY+(port?62:56)-52,(idx+1)+".",{fontSize:"24px",color:"#ffd93b",stroke:"#101840",strokeThickness:3}));
+    });
+    const b=chunky(cx,panelY+panelH-(port?84:66),port?440:420,port?92:78,0xffd93b,{border:0x101840,radius:15,innerLight:true}); add(b);
+    b.add(txt(0,0,"▶ Play Again",{fontSize:port?"31px":"29px",color:"#101840"}));
+    b.onTap(()=>{
+      state.pos=[-1,-1,-1]; state.turn=0; state.winner=-1; state.order=[]; state.page=0;
+      S.buildChrome(); S.buildBoard(); show("screen-game");
+      speak("New game! Dad goes first!");
+      S.time.delayedCall(1200,()=>{ if(state.winner<0) beginTurn(false); });
+    });
+  }
+}
+// ---------- Rotation ----------
+let relayoutTimer=null;
+function relayoutCheck(){
+  if(relayoutTimer) clearTimeout(relayoutTimer);
+  relayoutTimer=setTimeout(()=>{
+    relayoutTimer=null;
+    if(!S||!S.scale) return;
+    const wantPort=window.innerHeight>window.innerWidth;
+    const curPort=S.scale.height>S.scale.width;
+    if(wantPort===curPort) return;
+    S.scale.setGameSize(wantPort?800:1280,wantPort?1280:800);
+    applyRelayout();
+  },180);
+}
+function applyRelayout(){
+  if(!S) return;
+  S.buildChrome();
+  if(S.startScreen){ S.tweens.killTweensOf(S.startScreen); S.buildStartScreen(); }
+  if(currentScreen==="screen-game"||state.started) S.buildBoard();
+  if(S.endScreen){ S.tweens.killTweensOf(S.endScreen); S.buildEndScreen(); }
+  show(currentScreen);
+  // Re-assert the banner for the current turn after a rebuild
+  if(state.started&&state.winner<0&&currentScreen==="screen-game") S.setBanner(cur(),false);
+  S.updateRacers();
+}
+// Start in whichever orientation the device is already in; relayoutCheck flips it live after that.
+const START_PORTRAIT=(typeof window!=="undefined")&&(window.innerHeight>window.innerWidth);
+new Phaser.Game({
+  type:Phaser.AUTO,
+  parent:"game",
+  width:START_PORTRAIT?800:1280,
+  height:START_PORTRAIT?1280:800,
+  backgroundColor:"#1b1040",
+  scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},
+  scene:JourneyScene
+});
+</script>
+</body>
+</html>
